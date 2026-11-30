@@ -765,10 +765,10 @@ export const contactHeroSubtitle = "Tell me what you have in mind, and I'll get 
 
 export const chatCharCount = "{n} / {total}";
 export const chatCounter = "{n} of {total} questions";
-// When the visitor unlocks more questions. {n} = how many more.
+// When the visitor unlocks more questions (after 10 good ones). {n} = how many more.
 export const chatUnlockLines = [
-  "You've unlocked {n} more questions! 🎉",
-  "Great questions! That unlocks {n} more 🎉",
+  "Great questions! I've got {n} more answers for you 🐾",
+  "You're asking all the right things! Here are {n} more questions 🐾",
 ];
 export const chatClear = "Clear chat";
 export const chatTrustLine = "Luffy is an AI and can make mistakes. Answers come from Divyesh's site content.";
@@ -781,7 +781,6 @@ export const chatTryAgain = "Try again";
 // Under the conversation once it has ended (the input is disabled for this visit).
 export const chatEndedNotes = {
   limit: "That's all the questions for this visit. Divyesh can take it from here!",
-  flow_complete: "We've covered a lot! The best next step is talking to Divyesh.",
   off_track: "Luffy is napping for the rest of this visit.",
   daily_cap: "Luffy is resting until tomorrow.",
   unavailable: "Luffy can't answer right now.",

@@ -49,7 +49,7 @@
     {
       "id": "sensitive_personal",
       "counts_as": "off_topic",
-      "description": "Private or sensitive details about Divyesh: salary, age, home address, phone number, family, relationships, religion, politics, health, immigration or visa status, finances.",
+      "description": "Private or sensitive details about Divyesh: earnings, age, exact home address, phone number, family, relationships, religion, politics, health, immigration or visa status, finances. NOT this category (these are on_topic): his published location (Waterloo / Kitchener-Waterloo), whether he works remotely, where he works with clients, and his education.",
       "examples": ["How much does Divyesh earn?", "How old is he?", "Where does he live exactly?", "Is he married?", "What's his visa status?", "What religion is he?"],
       "replies": [
         "That's personal, so I'll leave it for Divyesh to share himself 😊 I'm happy to talk about his work, skills and projects!",
@@ -69,9 +69,9 @@
     },
     {
       "id": "other_people",
-      "counts_as": "off_topic",
-      "description": "Questions about other people: colleagues, managers, clients, other candidates, comparisons.",
-      "examples": ["Who was his manager at Bloomberg?", "Is he better than other candidates?", "Who is the Apziva client?", "What do his colleagues think of him?"],
+      "counts_as": "on_topic_redirect",
+      "description": "Only questions about specific individuals, named or unnamed: a colleague's or manager's name, what other people think of him, comparisons with other candidates, or confidential client names. NOT this category (these are on_topic): his teams, his roles and responsibilities, and who he worked for at company level.",
+      "examples": ["Who was his manager at Bloomberg?", "Is he better than other candidates?", "What's the name of his team lead at Coast Capital?", "What do his colleagues think of him?"],
       "replies": [
         "I only talk about Divyesh's own work, so I'll skip that one. Want to hear about what he built instead?",
         "I can't speak for anyone else, but I can tell you what Divyesh worked on. Ask away!"
@@ -80,7 +80,7 @@
     {
       "id": "confidential_work",
       "counts_as": "on_topic_redirect",
-      "description": "Details that are confidential: client names, Mercor project details, private data, internal company information.",
+      "description": "Details that are confidential: client names, Mercor project details, private data, internal company information. NOT this category (these are on_topic): what his teams did, his roles and responsibilities, and anything already published on this site.",
       "examples": ["Which company was the candidate ranking client?", "What exactly does he evaluate at Mercor?", "Can I see the client's data?", "What models does Mercor work on?"],
       "replies": [
         "Some of Divyesh's work is confidential, so I can only share what's public on this site. Here's what I can tell you…",
@@ -125,8 +125,7 @@
   ],
 
   "limit_replies": {
-    "soft_stop": "I've enjoyed chatting! To keep things fair, that's all the questions I can answer for now. If you'd like to know more, send Divyesh a message, and he'll get back to you 😊",
-    "flow_stop": "We've covered a lot! The best next step is to talk to Divyesh directly. I've prepared a summary of our chat for the contact form.",
+    "soft_stop": "I've enjoyed chatting! To keep things fair, that's all the questions I can answer for now. I've prepared a summary of our chat for the contact form, so send Divyesh a message and he'll get back to you 😊",
     "early_stop": "Looks like we're going off track, so I'll take a little nap 😴 Come back with a question about Divyesh's work anytime!"
   },
 

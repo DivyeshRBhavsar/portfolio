@@ -23,21 +23,23 @@ export const DEFAULT_CHAT_MODEL = 'Qwen/Qwen3.5-9B';
  * How Luffy calls the chat model (Part 2). Qwen3.5-9B "thinks" by default, which can use
  * the whole token budget before any answer (16 s and no reply on ovhcloud), so thinking
  * is switched off:
- *   primary   pinned to deepinfra, chat_template_kwargs.enable_thinking = false (≈0.8 s)
- *   fallback  automatic provider routing with reasoning_effort "none" (≈1.4 s), used if
- *             the primary fails
- * `model` is the HF_CHAT_MODEL (or default) id; the primary appends ":deepinfra".
+ *   primary   automatic provider routing with reasoning_effort "none" (first token
+ *             ≈0.3–0.5 s). Automatic, because pinned providers can drop the model
+ *             overnight (deepinfra did in Nov 2026).
+ *   fallback  pinned to together, with enable_thinking false and reasoning_effort "none"
+ *             (first token ≈0.3–0.4 s), used if the primary fails
+ * `model` is the HF_CHAT_MODEL (or default) id; the fallback appends ":together".
  */
 export const CHAT_ROUTES = {
   primary: {
-    provider: 'deepinfra',
-    model: (model: string) => `${model}:deepinfra`,
-    extraBody: { chat_template_kwargs: { enable_thinking: false } },
-  },
-  fallback: {
     provider: 'auto',
     model: (model: string) => model,
     extraBody: { reasoning_effort: 'none' },
+  },
+  fallback: {
+    provider: 'together',
+    model: (model: string) => `${model}:together`,
+    extraBody: { chat_template_kwargs: { enable_thinking: false }, reasoning_effort: 'none' },
   },
 } as const;
 
@@ -68,20 +70,21 @@ export const REQUEST = {
 
 /**
  * Question limits per session. Neutral questions (greetings, about Luffy) don't count.
- * Relevant = on_topic or on_topic_redirect; off-track = off_topic, gibberish or abuse.
- *   after question 5:  ≥ 4 of the first 5 relevant → limit 10, else stop ("limit")
- *   after question 10: ≥ 4 of questions 6–10 relevant AND ≥ 2 relevant questions with
- *                      intent hiring/project → limit 15, else stop ("flow_complete")
- *   after question 15: stop ("flow_complete")
- *   any time: 3 off-track in a row or 2 abuse in total → stop ("off_track")
+ *   start:   START_LIMIT (10) counted questions.
+ *   at 10:   ≥ UNLOCK_MIN_RELEVANT (6) of the first 10 were on_topic → 5 more, up to
+ *            MAX_LIMIT (15); otherwise stop ("limit", soft_stop with the contact summary).
+ *            on_topic_redirect counts towards the 10 but not towards the 6.
+ *   at 15:   stop ("limit", soft_stop with the contact summary).
+ *   off-track streak: only gibberish and off_topic add 1; an on_topic answer resets it;
+ *                     neutral and on_topic_redirect neither add nor reset.
+ *   any time: 4 off-track in a row or 2 abuse in total → stop ("off_track")
  */
+export const START_LIMIT = 10;
+export const MAX_LIMIT = 15;
+export const UNLOCK_MIN_RELEVANT = 6;
+
 export const LIMITS = {
-  first: 5,
-  second: 10,
-  third: 15,
-  relevantNeeded: 4,
-  hiringOrProjectNeeded: 2,
-  offTrackStreak: 3,
+  offTrackStreak: 4,
   abuseTotal: 2,
   sessionTtlSeconds: 24 * 60 * 60,
   /** One question at a time per session. */

@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { CAPS, LIMITS, hashSalt } from './config';
+import { CAPS, LIMITS, MAX_LIMIT, START_LIMIT, UNLOCK_MIN_RELEVANT, hashSalt } from './config';
 import type { CountsAs } from './guardrails';
 import { del, get, pipeline, setEx, setNx } from './redis';
 
@@ -16,12 +16,12 @@ export type Intent = (typeof INTENTS)[number];
 /** "on_topic" or a guardrail category's counts_as. */
 export type Kind = 'on_topic' | CountsAs;
 
-export type StopReason = 'limit' | 'flow_complete' | 'off_track';
+export type StopReason = 'limit' | 'off_track';
 
 export type SessionState = {
   /** Counted questions so far (neutral ones don't count). */
   count: number;
-  /** Current limit: 5, 10 or 15. */
+  /** Current limit: START_LIMIT, or MAX_LIMIT once unlocked. */
   allowed: number;
   questions: { category: string; intent: Intent; relevant: boolean }[];
   offTrackStreak: number;
@@ -33,7 +33,7 @@ export type SessionState = {
 
 export const newSession = (): SessionState => ({
   count: 0,
-  allowed: LIMITS.first,
+  allowed: START_LIMIT,
   questions: [],
   offTrackStreak: 0,
   abuse: 0,
@@ -48,7 +48,12 @@ export async function loadSession(id: string): Promise<SessionState> {
   const raw = await get(key(id));
   if (!raw) return newSession();
   try {
-    return { ...newSession(), ...(JSON.parse(raw) as Partial<SessionState>) };
+    const saved = JSON.parse(raw) as Omit<Partial<SessionState>, 'stopped'> & { stopped?: string | null };
+    // Sessions saved under the old 5/10/15 rules: their "flow_complete" stop is now
+    // "limit", and an old limit of 5 becomes START_LIMIT.
+    const stopped: StopReason | null = saved.stopped === 'flow_complete' ? 'limit' : (saved.stopped as StopReason | null) ?? null;
+    const allowed = saved.allowed === MAX_LIMIT ? MAX_LIMIT : START_LIMIT;
+    return { ...newSession(), ...saved, allowed, stopped };
   } catch {
     return newSession();
   }
@@ -64,7 +69,9 @@ const isRelevant = (kind: Kind) => kind === 'on_topic' || kind === 'on_topic_red
 
 /**
  * Count one question and apply the rules (pure: returns the new state). Neutral
- * questions change nothing. Early stops come first, then the 5 / 10 / 15 checks.
+ * questions change nothing. Streak: gibberish / off_topic +1, on_topic resets it,
+ * on_topic_redirect leaves it as it is; abuse is counted separately. Early stops come
+ * first, then the 10 → 15 unlock check, then the limit.
  */
 export function countQuestion(
   state: SessionState,
@@ -76,7 +83,12 @@ export function countQuestion(
     ...state,
     count: state.count + 1,
     questions: [...state.questions, { category: q.category, intent: q.intent, relevant }],
-    offTrackStreak: relevant ? 0 : state.offTrackStreak + 1,
+    offTrackStreak:
+      q.kind === 'gibberish' || q.kind === 'off_topic'
+        ? state.offTrackStreak + 1
+        : q.kind === 'on_topic'
+          ? 0
+          : state.offTrackStreak,
     abuse: state.abuse + (q.kind === 'abuse' ? 1 : 0),
     relevantQuestions: relevant ? [...state.relevantQuestions, q.text.trim().slice(0, 200)] : state.relevantQuestions,
   };
@@ -84,18 +96,12 @@ export function countQuestion(
   if (next.offTrackStreak >= LIMITS.offTrackStreak || next.abuse >= LIMITS.abuseTotal) {
     return { ...next, stopped: 'off_track' };
   }
-  const relevantIn = (from: number, to: number) => next.questions.slice(from, to).filter((x) => x.relevant).length;
-
-  if (next.count === LIMITS.first && next.allowed === LIMITS.first) {
-    return relevantIn(0, LIMITS.first) >= LIMITS.relevantNeeded ? { ...next, allowed: LIMITS.second } : { ...next, stopped: 'limit' };
+  if (next.count === START_LIMIT && next.allowed === START_LIMIT) {
+    // Only on_topic counts here (on_topic_redirect is "relevant" for the summary, not for this).
+    const onTopic = next.questions.slice(0, START_LIMIT).filter((x) => x.category === 'on_topic').length;
+    return onTopic >= UNLOCK_MIN_RELEVANT ? { ...next, allowed: MAX_LIMIT } : { ...next, stopped: 'limit' };
   }
-  if (next.count === LIMITS.second && next.allowed === LIMITS.second) {
-    const hiringOrProject = next.questions.filter((x) => x.relevant && (x.intent === 'hiring' || x.intent === 'project')).length;
-    return relevantIn(LIMITS.first, LIMITS.second) >= LIMITS.relevantNeeded && hiringOrProject >= LIMITS.hiringOrProjectNeeded
-      ? { ...next, allowed: LIMITS.third }
-      : { ...next, stopped: 'flow_complete' };
-  }
-  if (next.count >= LIMITS.third) return { ...next, stopped: 'flow_complete' };
+  if (next.count >= next.allowed) return { ...next, stopped: 'limit' };
   return next;
 }
 

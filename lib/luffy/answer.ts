@@ -39,7 +39,7 @@ const encoder = new TextEncoder();
 
 function limitReply(reason: StopReason): string {
   const replies = getGuardrails().limitReplies;
-  const key = reason === 'limit' ? 'soft_stop' : reason === 'flow_complete' ? 'flow_stop' : 'early_stop';
+  const key = reason === 'limit' ? 'soft_stop' : 'early_stop';
   return replies[key] ?? replies.soft_stop ?? Object.values(replies)[0] ?? '';
 }
 
@@ -90,7 +90,7 @@ export function answerStream(input: ChatInput): ReadableStream<Uint8Array> {
       };
       const finish = (prev: SessionState, next: SessionState) => {
         if (next.stopped && !prev.stopped) token(`\n\n${limitReply(next.stopped)}`);
-        const contact = next.stopped === 'limit' || next.stopped === 'flow_complete' ? contactFor(next) : undefined;
+        const contact = next.stopped === 'limit' ? contactFor(next) : undefined;
         done(!!next.stopped, next.stopped ?? undefined, contact);
       };
       const unavailable = (kind: string) => {

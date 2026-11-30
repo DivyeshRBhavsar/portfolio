@@ -2,9 +2,9 @@ import { CHAT_ROUTES, HF_ROUTER, MODEL, chatModel, hfToken } from './config';
 
 /**
  * Streaming chat with Qwen through Hugging Face Inference Providers (OpenAI-compatible).
- * The primary route (deepinfra, thinking off) is tried first; on an error or no first
- * token within MODEL.firstTokenMs it retries once on the fallback route (automatic
- * routing, reasoning_effort "none"). 402 (no credits) and 429 (rate limited) end at once.
+ * The primary route (automatic routing, thinking off) is tried first; on an error or no
+ * first token within MODEL.firstTokenMs it retries once on the fallback route (pinned to
+ * together, thinking off). 402 (no credits) and 429 (rate limited) end at once.
  * Provider error details are never passed on; callers only see ChatUnavailable.kind.
  */
 

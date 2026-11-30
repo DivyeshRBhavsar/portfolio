@@ -192,7 +192,7 @@ export default function AskLuffyPanel({
           <div className="rounded-xl border-2 border-ink/10 bg-peach px-3.5 py-3 text-sm text-ink">
             <p>{chatEndedNotes[ended.reason]}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {(ended.reason === 'limit' || ended.reason === 'flow_complete') && ended.contact && (
+              {ended.reason === 'limit' && ended.contact && (
                 <Link
                   href={`/contact?purpose=${encodeURIComponent(ended.contact.purpose)}&plan=${encodeURIComponent(ended.contact.summary)}`}
                   onClick={onClose}

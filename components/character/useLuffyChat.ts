@@ -25,7 +25,7 @@ export type ChatMessage = {
   retry?: string;
 };
 
-export type EndReason = 'limit' | 'flow_complete' | 'off_track' | 'daily_cap' | 'unavailable';
+export type EndReason = 'limit' | 'off_track' | 'daily_cap' | 'unavailable';
 export type ChatEnding = { reason: EndReason; contact?: { purpose: string; summary: string }; retry?: string };
 export type ChatCounter = { questionNumber: number; allowed: number };
 
@@ -42,10 +42,13 @@ function load(): Saved {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as Partial<Saved>;
+      // Saved under the old 5/10/15 rules: an old "flow_complete" ending is now "limit".
+      const ended = saved.ended ?? null;
+      const oldReason = (ended?.reason as string | undefined) === 'flow_complete';
       return {
         messages: Array.isArray(saved.messages) ? saved.messages.filter((m) => m && m.status === 'done') : [],
         counter: saved.counter ?? null,
-        ended: saved.ended ?? null,
+        ended: ended && oldReason ? { ...ended, reason: 'limit' } : ended,
       };
     }
   } catch {
@@ -128,6 +131,7 @@ export function useLuffyChat(greeting: () => string) {
       const fail = (text: string, retry?: string) =>
         patch(luffyId, (m) => ({ ...m, text, status: 'error', kind: 'error', retry }));
 
+      // Set when this answer's meta raises the limit (10 → 15): the unlock line follows it.
       let unlocked = 0;
       try {
         const res = await fetch('/api/chat', {

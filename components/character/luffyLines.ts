@@ -471,8 +471,6 @@ export const readerResetDone = "Settings reset";
 
 // The short intro under the stage (above "My story so far").
 export const homeRoleLine = "AI Engineer & Data Scientist · AI Resident at Apziva";
-// How the "portfolio" story slug is named on cards (it links to the web projects).
-export const homeStoryPortfolioTitle = "This portfolio site";
 
 // Chapter 1
 export const homeCertificationsLabel = "Certifications";

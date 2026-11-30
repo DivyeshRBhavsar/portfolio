@@ -18,7 +18,7 @@
       "type": "bullets",
       "title": "The problem",
       "bullets": [
-        "A customer survey with six statements, each rated 1 to 5: on-time delivery, contents as expected, ordered everything wanted, good price, courier, and app",
+        "A six-statement customer survey rated 1 to 5: on-time delivery, expected contents, ordered everything, good price, courier, and app",
         "Target: is the customer happy or unhappy?",
         "Main goal: catch as many unhappy customers as possible (unhappy recall)",
         "Constraint: still recognise at least 64% of happy customers"

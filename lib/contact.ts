@@ -61,9 +61,9 @@ function id(o: Obj, key: string, where: string): string {
   return ID.test(v) ? v : fail(`${where}${key}`, `must be letters/numbers joined by "-" (got "${v}")`);
 }
 
-/** Ids from another content file, read raw (so a TODO-hidden entry still counts). */
-function idsIn(file: string, pick: (data: Obj) => unknown[]): Set<string> {
-  const data = JSON.parse(fs.readFileSync(path.join(process.cwd(), file), 'utf-8')) as Obj;
+/** Ids from another file in content/, read raw (so a TODO-hidden entry still counts). */
+function idsIn(name: string, pick: (data: Obj) => unknown[]): Set<string> {
+  const data = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'content', name), 'utf-8')) as Obj;
   return new Set(
     pick(data)
       .map((item) => (item && typeof item === 'object' ? (item as Obj).id : undefined))
@@ -122,8 +122,8 @@ export function getContactConfig(): ContactConfig {
     throw new ContactConfigError(`${FILE}: not valid JSON (${(error as Error).message})`);
   }
   const root = obj(data, '(the file)');
-  const services = idsIn('content/services.json', (d) => (Array.isArray(d.services) ? d.services : []));
-  const roles = idsIn('content/life-story.json', (d) => {
+  const services = idsIn('services.json', (d) => (Array.isArray(d.services) ? d.services : []));
+  const roles = idsIn('life-story.json', (d) => {
     const tracks = d.tracks as Obj | undefined;
     return tracks && Array.isArray(tracks.items) ? tracks.items : [];
   });

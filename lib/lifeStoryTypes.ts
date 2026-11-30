@@ -109,7 +109,7 @@ export function formatMonthLong(value: string): string {
   return m ? `${MONTHS_LONG[Number(m[2]) - 1]} ${m[1]}` : value;
 }
 
-/** Story slugs open story mode; "portfolio" is this site (the web development projects). */
+/** Story slugs open story mode on that story ("portfolio" is this site's own story). */
 export function storyHref(slug: string): string {
-  return slug === 'portfolio' ? '/projects?category=web-development' : `/projects/${slug}`;
+  return `/projects/${slug}`;
 }

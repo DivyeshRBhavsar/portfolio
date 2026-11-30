@@ -1,6 +1,7 @@
 import { API_REPLIES, LANGUAGE, RETRIEVAL } from './config';
 import { ChatUnavailable, parseMeta, streamChat } from './chat';
 import { classifyByRules } from './classify';
+import { currentWorkPassage } from './current';
 import { category, getGuardrails, pickOne } from './guardrails';
 import { questionScript, scriptShare, systemPrompt, userPrompt, type Turn } from './prompt';
 import { hybridSearch, selectContext, type Retrieved, type SearchResult } from './search';
@@ -157,8 +158,10 @@ export function answerStream(input: ChatInput): ReadableStream<Uint8Array> {
           if (offTopic) return await canned(offTopic.id, 'casual');
         }
 
-        // 3. Qwen.
-        const context = selectContext(search.results);
+        // 3. Qwen. Questions about recent work also get the live "Currently working on"
+        // passage from GitHub (it changes with every push, so it isn't in the index).
+        const live = await currentWorkPassage(message);
+        const context = live ? [live, ...selectContext(search.results)] : selectContext(search.results);
         /** Start an answer and read past its metadata line. */
         const openAnswer = async (strictLanguage: boolean) => {
           const stream = streamChat([

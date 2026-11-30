@@ -179,8 +179,8 @@
       "type": "bullets",
       "title": "Limitations",
       "bullets": [
-        "The original goal of 80% yes-recall and 50% no-recall at the same time was not reachable at any threshold, so the chosen threshold is a compromise",
-        "Call duration is the strongest Layer 2 feature, but it's only known after a call, so Layer 2 suits follow-up rounds rather than first contact",
+        "The original goal (80% yes-recall and 50% no-recall together) wasn't reachable at any threshold, so the chosen one is a compromise",
+        "Call duration is Layer 2's strongest feature but is only known after a call, so Layer 2 suits follow-up rounds, not first contact",
         "Pool-level numbers include training rows, so the test-set numbers are the fair benchmark",
         "The best k was at the edge of the scanned range, so the 10 segments are a starting point"
       ],

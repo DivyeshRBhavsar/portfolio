@@ -1,0 +1,97 @@
+---
+title: "Building a Portfolio With a Guide: What Making Luffy Taught Me About Shipping a Real Website"
+date: "2026-11-30"
+author: "Divyesh Bhavsar"
+topic: "Web Development"
+level: "Intermediate"
+tags: ["web-development", "nextjs", "typescript", "rag", "upstash"]
+summary: "Why I replaced a list of repos with a cartoon guide who narrates my projects and answers questions, how the pieces fit together, and the lessons that only showed up once real people and real phones used it."
+repo: "https://github.com/DivyeshRBhavsar/portfolio"
+---
+
+Most portfolios, including my old one, are a wall of links. A recruiter opens the page, sees a list of repository names, skims for a few seconds and leaves without a clear picture of what I actually built or why it mattered.
+
+I wanted the opposite: a site that explains my work the way I would if we were sitting at the same table, and that can answer a question on the spot instead of making someone write an email. So I built this website, and a guide named Luffy to go with it.
+
+The code is public: [portfolio on GitHub](https://github.com/DivyeshRBhavsar/portfolio). If you'd rather watch than read, there's also a [short narrated story](/projects/portfolio) about it. This post is about the decisions behind it and what building it taught me.
+
+## The idea: a guide, not a list
+
+A visit is meant to feel like a short conversation:
+
+1. **Meet Luffy.** A short welcome clip, then Luffy asks your name and remembers it on your device.
+2. **Pick a path.** Take the tour, look at the site as a hiring manager, go straight to the machine learning projects or open the blog.
+3. **Watch a story.** Every project is a small slide show that Luffy narrates slide by slide: the problem, the approach, the numbers and the lessons.
+4. **Ask anything.** The Ask Luffy chat answers from the site's own content and shows the sources it used.
+
+The guide isn't decoration. Each step answers a question a visitor actually has: who is this, where should I look, what did he build, and can I ask something specific?
+
+## The stack
+
+- **Next.js (App Router), React and TypeScript** for the site, deployed on **Vercel**
+- **Tailwind CSS** for styling, with the colours defined as theme variables
+- **MDX** for the blog posts, and plain **JSON** files for the project stories
+- **Upstash Vector** for Luffy's knowledge and **Upstash Redis** for chat sessions and daily limits
+- **Qwen models through Hugging Face** for embeddings and answers
+- **Resend** to deliver messages from the contact form
+
+## Content as files, checked at build time
+
+Every project story is a JSON file of slides: a title slide, bullet slides, steps, metrics, bar charts and links, each with a line of narration for Luffy. The blog is a folder of MDX files with a little frontmatter (topic, level, tags and summary).
+
+The important part is that all of it is checked when the site builds. A story with a malformed repo link, a career entry pointing at a story that doesn't exist, or a contact form option for a missing service fails the build with a message saying exactly which file and field is wrong. Writing content stays as simple as editing a file, and mistakes never reach visitors.
+
+## Pages built around the visitor
+
+Each page has one job:
+
+- **Projects** is a live gallery of my GitHub repositories tagged for the portfolio, refreshed every hour and sorted into categories. A repo with a story gets a "Watch the story" button.
+- **Blog** has reader settings for text size, line width, font (including a dyslexia-friendly one) and a paper, sepia or night background.
+- **Work with me** lists services with real examples, plus a small planner that sketches the steps a project with me would take.
+- **Contact** is a short, chat-style form that can be prefilled from your conversation with Luffy.
+
+There's also a "Currently working on" badge on the home page that shows the showcase repo I pushed to most recently, straight from GitHub.
+
+## How Luffy answers questions
+
+Luffy is a small retrieval-augmented generation (RAG) system, and the rule behind it is simple: **only answer from what's published on this site.**
+
+- **Gather.** A build script splits the stories, posts and pages into short passages and embeds them with Qwen3-Embedding into Upstash Vector.
+- **Search.** Each question runs a hybrid search: 75% semantic similarity and 25% keyword matching. Keywords matter more than I expected, because names like "CatBoost" or "Apziva" are exactly what visitors type.
+- **Answer.** If the best match is below a relevance threshold, Luffy politely says it isn't sure instead of guessing. Otherwise Qwen3.5-9B writes a short answer from those passages only, and the chat shows the sources.
+- **Guard.** Rules catch off-topic, private and prompt-injection questions before any model is called, so the cheapest answer is often no model call at all.
+
+One gap only showed up in testing. "What is he working on right now?" changes with every push, so it can't live in an index that's rebuilt by hand. Luffy now adds that one fact live from GitHub, using the same hourly-cached request as the home page badge, but only when a question is about recent work.
+
+## Keeping it fair and affordable
+
+An AI guide on a public website costs money with every message, and a careless design can make a hobby project expensive overnight. So Luffy has limits that try to be generous to real visitors and boring to everyone else:
+
+- **10 questions per visit, and up to 15.** If at least 6 of the first 10 are genuinely about my work, Luffy unlocks 5 more.
+- **30 messages per visitor and 300 for the whole site per day.**
+- **4 off-topic questions in a row** and Luffy politely takes a nap.
+- When a chat ends, Luffy prepares a short summary that can go straight into the contact form, so nobody has to repeat themselves.
+
+On the privacy side, IP addresses are only stored as salted hashes for the daily limits, and the logs never contain the questions people ask.
+
+## Details that make it feel alive
+
+The small things are what make the site feel like a place rather than a page. The colour theme follows the time of day (dawn, day, sunset and night), with a manual light or dark switch for people who prefer one. Phones get their own layouts: a compact header, swipeable stories and a sticky bottom bar. Even link previews show Luffy, so a shared link looks like the site it leads to.
+
+## What building it taught me
+
+**Providers change under you.** One morning the provider serving my chat model simply stopped supporting it, and every answer failed. Luffy now uses automatic routing with a pinned backup provider, so one provider's decision doesn't take the chat down.
+
+**Measure before you tune.** At one point visitors' chats were ending too early, and my first instinct was to loosen every limit. Instead, I replayed real-style conversations through the same steps as production and printed every decision. It showed exactly which rule was firing, and only that rule needed to change.
+
+> **Takeaway:** when a system feels wrong, make it show you its decisions before you change any of them.
+
+**Small models need clear rules.** A 9B model is fast and affordable, but it needs crisp categories to decide what's private, what's off-topic and what's a fair question. Narrowing those categories made Luffy friendlier and more predictable at the same time.
+
+**Test at real phone widths.** A single row of filter chips that was slightly too wide made the whole projects page zoom out on phones. It looked fine in a resized desktop browser and broken on a real phone. Now every layout change gets checked at an actual phone width.
+
+## What's next
+
+Next on the list are downloadable resumes for each role I'm applying for, and more project stories and posts, which Luffy learns automatically on the next knowledge build.
+
+If you're building something similar, the code is on GitHub and I'd love to compare notes. Or just open Ask Luffy and ask how any part of this site works.

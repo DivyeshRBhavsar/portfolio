@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import { getStory } from './stories';
 import { isTodo } from './storyTypes';
-import { homeStoryPortfolioTitle } from '@/components/character/luffyLines';
 import {
   storyHref,
   type Certification,
@@ -85,9 +84,6 @@ function strings(o: Obj, key: string, where: string): string[] {
 }
 
 function storyRef(slug: string, where: string): StoryRef {
-  if (slug === 'portfolio') {
-    return { slug, title: homeStoryPortfolioTitle, href: storyHref(slug) };
-  }
   const story = getStory(slug);
   if (!story) return fail(where, `"${slug}" is not a project story (content/project_stories/${slug}.json)`);
   return { slug, title: story.title, href: storyHref(slug) };

@@ -1,0 +1,157 @@
+{
+  "slug": "portfolio",
+  "title": "A Portfolio With a Guide",
+  "hook": "This website: a portfolio where a cartoon guide walks you through the projects and answers your questions",
+  "repo": "https://github.com/DivyeshRBhavsar/portfolio",
+  "links": [],
+  "tags": [
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Tailwind CSS",
+    "RAG",
+    "Upstash",
+    "Vercel"
+  ],
+  "featured": true,
+  "order": 8,
+  "slides": [
+    {
+      "type": "title",
+      "title": "A Portfolio With a Guide",
+      "subtitle": "The website you're on right now, built with Next.js, React, TypeScript and Tailwind CSS",
+      "narration": "This one is close to my heart, because it's my home! Divyesh built this whole website, and me along with it."
+    },
+    {
+      "type": "bullets",
+      "title": "The problem",
+      "bullets": [
+        "Most portfolios are a wall of links and repo names",
+        "Recruiters skim for a few seconds and leave with no clear picture",
+        "Projects are explained in jargon, without the story behind them",
+        "Visitors can't ask a question without sending an email"
+      ],
+      "narration": "Most portfolios are just lists. Divyesh wanted a site that explains his work like a person would, and answers questions on the spot."
+    },
+    {
+      "type": "steps",
+      "title": "What a visit looks like",
+      "steps": [
+        {
+          "label": "Meet Luffy",
+          "detail": "A short welcome clip, then Luffy asks your name and remembers it on this device"
+        },
+        {
+          "label": "Pick a path",
+          "detail": "Take the tour, look at it as a hiring manager, browse ML projects or read the blog"
+        },
+        {
+          "label": "Watch a story",
+          "detail": "Each project is a short slide show that Luffy narrates, slide by slide"
+        },
+        {
+          "label": "Ask anything",
+          "detail": "The Ask Luffy chat answers from the site's own content, with links to its sources"
+        }
+      ],
+      "narration": "I say hello, ask your name, and help you pick where to start. Then I narrate the project stories, and you can ask me anything along the way."
+    },
+    {
+      "type": "bullets",
+      "title": "Pages built around the visitor",
+      "bullets": [
+        "Projects: a live GitHub gallery, refreshed every hour and sorted into categories",
+        "Blog: reader settings for text size, width, font (including a dyslexia-friendly one) and paper, sepia or night",
+        "Work with me: services with real examples, and a planner that sketches the steps of your project",
+        "Contact: a short chat-style form that emails Divyesh, prefilled from your conversation with Luffy"
+      ],
+      "narration": "Every page has a job. The projects update themselves from GitHub, the blog adapts to how you like to read, and the planner shows how a project with Divyesh would go."
+    },
+    {
+      "type": "steps",
+      "title": "How Luffy answers questions",
+      "steps": [
+        {
+          "label": "Gather",
+          "detail": "Stories, posts and pages are split into passages and embedded with Qwen3-Embedding into Upstash Vector"
+        },
+        {
+          "label": "Search",
+          "detail": "Hybrid search: 75% meaning and 25% keywords. Below a relevance threshold, Luffy politely passes"
+        },
+        {
+          "label": "Answer",
+          "detail": "Qwen3.5-9B writes 2–4 sentences from those passages only, and shows the sources it used"
+        },
+        {
+          "label": "Guard",
+          "detail": "Rules and categories catch off-topic, private and prompt-injection questions before any model call"
+        }
+      ],
+      "narration": "Here's my secret: I only answer from what's published on this site. If I can't find it, I say I'm not sure instead of guessing."
+    },
+    {
+      "type": "metrics",
+      "title": "Keeping Luffy fair and affordable",
+      "metrics": [
+        {
+          "label": "Questions per visit",
+          "value": "10 → 15"
+        },
+        {
+          "label": "Messages per visitor per day",
+          "value": "30"
+        },
+        {
+          "label": "Messages for the whole site per day",
+          "value": "300"
+        },
+        {
+          "label": "Off-topic questions in a row before a nap",
+          "value": "4"
+        }
+      ],
+      "bullets": [
+        "10 good questions unlock 5 more, and the chat ends with a summary ready for the contact form",
+        "IP addresses are only stored as salted hashes, and logs never contain the questions",
+        "Answers to the starter questions are cached for a day, so the common ones cost nothing"
+      ],
+      "narration": "Running an AI guide costs money, so there are fair limits. Ask good questions and I unlock five more! At the end, I hand Divyesh a short summary so you don't have to repeat yourself.",
+      "focus": {
+        "metric": 0
+      }
+    },
+    {
+      "type": "bullets",
+      "title": "Details that make it feel alive",
+      "bullets": [
+        "Four colour themes follow your time of day: dawn, day, sunset and night, with a manual light or dark switch",
+        "A \"Currently working on\" badge shows the GitHub repo Divyesh pushed to most recently",
+        "Phones get their own layouts: compact headers, swipeable stories and a sticky bottom bar",
+        "Link previews show Luffy, so a shared link looks like this site"
+      ],
+      "narration": "Visit in the evening and the whole site turns sunset orange. Small touches like that make it feel like a place, not a page."
+    },
+    {
+      "type": "bullets",
+      "title": "Lessons learned",
+      "bullets": [
+        "AI providers can drop a model overnight, so Luffy uses automatic routing with a pinned backup",
+        "Measure before tuning: replaying real questions showed exactly which rule was ending chats early",
+        "A small model needs clear rules: narrow categories decide what's private and what's fair to ask",
+        "Test at real phone widths: one wide row of chips was enough to zoom the whole page out"
+      ],
+      "narration": "Building me taught Divyesh a lot. The biggest lesson: test with real questions and real phones, because the surprises are never where you expect."
+    },
+    {
+      "type": "links",
+      "title": "What's next, and explore it yourself",
+      "bullets": [
+        "Next: downloadable resumes for each role, and more project stories and posts",
+        "The code is public: see how the stories, the chat and the guardrails fit together",
+        "Or just ask Luffy anything about how this site was built"
+      ],
+      "narration": "That's my home tour! The code is open on GitHub, and you can ask me anything about how it works."
+    }
+  ]
+}

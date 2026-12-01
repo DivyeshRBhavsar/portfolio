@@ -1,14 +1,16 @@
 import fs from 'fs';
 import path from 'path';
+import { postRef } from './posts';
 import { getStory } from './stories';
 import { isTodo } from './storyTypes';
-import { storyHref, type StoryRef } from './lifeStoryTypes';
+import { storyHref, type PostRef, type StoryRef } from './lifeStoryTypes';
 
 /**
  * The Work with me page (content/services.json), read and checked at build time.
  * Client components import only the types from here (type imports are erased), never
  * getServices(). A mistake in the file fails the build naming the field, e.g.
  *   content/services.json: services[3].proof[0] "x" is not a project story
+ *   content/services.json: services[1].posts[0] "x" is not a blog post
  *
  * Anything containing "TODO" counts as missing and is hidden: an optional field
  * disappears, a list item is dropped, a service without a name or promise is dropped
@@ -28,6 +30,8 @@ export type Service = {
   youGet: string[];
   steps: string[];
   proof: StoryRef[];
+  /** Blog posts about similar work (e.g. work write-ups with no public code). */
+  posts: PostRef[];
   experience?: string;
   tech: string[];
 };
@@ -180,6 +184,12 @@ export function getServices(): Services {
       if (typeof p !== 'string') return fail(`${at}proof[${k}]`, 'must be a story slug');
       return isTodo(p) || p.trim() === '' ? [] : [storyRef(p.trim(), `${at}proof[${k}]`)];
     });
+    const posts = arr(s, 'posts', at).flatMap((p, k) => {
+      const where = `${at}posts[${k}]`;
+      if (typeof p !== 'string') return fail(where, 'must be a post slug');
+      if (isTodo(p) || p.trim() === '') return [];
+      return [postRef(p.trim()) ?? fail(where, `"${p.trim()}" is not a blog post (content/blog/${p.trim()}.mdx)`)];
+    });
     const service: Service = {
       id,
       emoji: opt(s, 'emoji', at) ?? '•',
@@ -189,6 +199,7 @@ export function getServices(): Services {
       youGet: strings(s, 'youGet', at),
       steps: strings(s, 'steps', at),
       proof,
+      posts,
       experience: opt(s, 'experience', at),
       tech: strings(s, 'tech', at),
     };

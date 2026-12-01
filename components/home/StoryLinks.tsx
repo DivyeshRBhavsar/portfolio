@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { homeWatchStoryPrefix } from '@/components/character/luffyLines';
-import type { StoryRef } from '@/lib/lifeStoryTypes';
+import { homeReadPostPrefix, homeWatchStoryPrefix } from '@/components/character/luffyLines';
+import type { PostRef, StoryRef } from '@/lib/lifeStoryTypes';
 
 /**
  * A named link to a project story: an optional muted label, then the project's name in
@@ -28,6 +28,36 @@ export function NamedStoryLink({
       >
         {name}
         <span aria-hidden="true" className="text-xs">▶</span>
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * A named link to a blog post, styled like NamedStoryLink but with → instead of ▶ (a post
+ * is read, a story is watched). Screen readers hear "Read the post: <title>".
+ */
+export function NamedPostLink({
+  post,
+  label,
+  className = '',
+}: {
+  post: PostRef;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <p className={`flex flex-wrap items-center gap-x-2 text-sm sm:text-base ${className}`}>
+      {label && <span className="text-ink-muted">{label}</span>}
+      <Link
+        href={post.href}
+        aria-label={`${homeReadPostPrefix}: ${post.title}`}
+        className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-red-deep underline-offset-4 hover:underline"
+      >
+        <span>
+          {post.title}
+          <span aria-hidden="true" className="ml-1.5">→</span>
+        </span>
       </Link>
     </p>
   );

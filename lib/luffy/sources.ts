@@ -4,7 +4,7 @@ import { TOPICS } from '@/lib/blogTopics';
 import { allCategories, categorizeRepos } from '@/lib/categories';
 import { getShowcaseRepos } from '@/lib/github';
 import { getLifeStory } from '@/lib/lifeStory';
-import { formatRange } from '@/lib/lifeStoryTypes';
+import { formatRange, isSideWork } from '@/lib/lifeStoryTypes';
 import { getAllPosts, getPostBySlug } from '@/lib/posts';
 import { getServices } from '@/lib/services';
 import { getStories, storiesByRepoId } from '@/lib/stories';
@@ -157,8 +157,17 @@ function blogDocs(skipped: Skipped[]): SourceDoc[] {
     }
     flush();
     const topic = TOPICS.find((t) => t.slug === meta.topic)?.name ?? meta.topic;
+    // Work posts: where and when, and why there's no code (client and internal details stay private).
+    const work = meta.work;
+    const workLines = work
+      ? lines(
+          `This is a write-up of Divyesh's work${work.role ? ` as ${work.role}` : ''}${work.company ? ` at ${work.company}` : ''}${work.period ? ` (${work.period}${work.location ? `, ${work.location}` : ''})` : ''}. The code, data and client details belong to the company, so there is no public repository; the post describes the problem, the approach and the results.`,
+          work.results.length ? `Results:\n${list(work.results)}` : ''
+        )
+      : '';
     const overview = lines(
       clean(meta.summary),
+      workLines,
       `Topic: ${topic}`,
       meta.level ? `Level: ${meta.level}` : '',
       meta.tags.length ? `Tags: ${meta.tags.join(', ')}` : ''
@@ -205,7 +214,20 @@ function lifeDoc(): SourceDoc {
         `Kind of work: ${job.kind === 'data' ? 'data' : 'software'}`,
         job.did ? `What he did: ${job.did}` : '',
         job.learned ? `What he learned: ${job.learned}` : '',
-        job.stories.length ? `Related project stories: ${job.stories.map((s) => s.title).join(', ')}` : ''
+        job.stories.length ? `Related project stories: ${job.stories.map((s) => s.title).join(', ')}` : '',
+        job.post ? `Write-up on the blog: "${job.post.title}" (${job.post.href})` : ''
+      )
+    );
+  }
+  if (story.experience?.workNote) add('Work without public code', story.experience.workNote);
+  for (const item of story.experience?.sideWork?.items ?? []) {
+    add(
+      `Side work: ${item.role} at ${item.company}`,
+      lines(
+        `Besides his main jobs, Divyesh does occasional freelance side work as ${item.role} at ${item.company}${item.place ? ` (${item.place})` : ''}. This is side work, not a main job${item.when ? `: ${item.when.charAt(0).toLowerCase()}${item.when.slice(1)}` : ''}.`,
+        item.did ? `What he does: ${item.did}` : '',
+        item.why ? `Why he does it: ${item.why}` : '',
+        item.learned ? `What he learned: ${item.learned}` : ''
       )
     );
   }
@@ -216,8 +238,11 @@ function lifeDoc(): SourceDoc {
         `What Divyesh offers as ${track.role}.`,
         track.pitch ?? '',
         track.skills.length ? `Skills: ${track.skills.join(', ')}` : '',
-        track.experience.length ? `Experience: ${track.experience.map((j) => `${j.role} at ${j.company}`).join('; ')}` : '',
-        track.evidence.length ? `Proof: ${track.evidence.map((s) => s.title).join(', ')}` : ''
+        track.experience.length
+          ? `Experience: ${track.experience.map((j) => `${j.role} at ${j.company}${isSideWork(j) ? ' (occasional freelance side work)' : ''}`).join('; ')}`
+          : '',
+        track.evidence.length ? `Proof: ${track.evidence.map((s) => s.title).join(', ')}` : '',
+        track.posts.length ? `Blog posts about this work: ${track.posts.map((p) => p.title).join(', ')}` : ''
       )
     );
   }
@@ -250,6 +275,7 @@ function servicesDoc(): SourceDoc {
         service.youGet.length ? `What you get:\n${list(service.youGet)}` : '',
         service.steps.length ? `Steps:\n${list(service.steps)}` : '',
         service.proof.length ? `Similar work: ${service.proof.map((p) => p.title).join(', ')}` : '',
+        service.posts.length ? `Blog posts about similar work: ${service.posts.map((p) => p.title).join(', ')}` : '',
         service.experience ?? '',
         service.tech.length ? `Tools: ${service.tech.join(', ')}` : ''
       )

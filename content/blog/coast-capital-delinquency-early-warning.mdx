@@ -1,0 +1,98 @@
+---
+title: "The Payment That Wasn't Late: Building a Delinquency Early-Warning Pipeline"
+date: "2026-12-01"
+company: "Coast Capital Savings"
+role: "Data Engineer"
+period: "June 2024 – December 2025"
+location: "Toronto, Ontario, Canada"
+author: "Divyesh Bhavsar"
+topic: "Data Engineering"
+level: "Intermediate"
+workPost: true
+summary: "How a holiday Monday, a time zone bug and a pile of messy spreadsheets taught me to build a loan delinquency pipeline that collections teams could actually trust."
+tags: ["data-engineering", "etl", "python", "sql", "star-schema", "power-bi", "dax", "data-quality"]
+results:
+  - "62% fewer false-positive delinquency alerts"
+  - "410+ unnecessary collections calls prevented per quarter"
+  - "6+ hours of reconciliation saved every week"
+  - "99.8% nightly pipeline reliability"
+---
+
+## The short version
+
+At Coast Capital Savings, I built the data pipeline behind an early-warning system for loan delinquency. Its job was simple to say and hard to do: tell the collections team which auto and commercial equipment loans were truly falling behind, and stop bothering customers who had paid on time.
+
+By the end, false delinquency alerts were down **62%**, the team made **410+ fewer unnecessary collections calls every quarter**, and analysts got back **6+ hours a week** they used to spend reconciling by hand.
+
+## Why there's no code to show
+
+This was internal work at Coast Capital Savings. Banks are strict about keeping their code, customer data and business rules private, so there's no repo or notebook to link to here. Instead, I've described the problem, what I built and the results, with customer and internal details left out. I'm happy to go deeper in a conversation, within what I'm allowed to share.
+
+## The problem: alarms nobody trusted
+
+Every day, the pipeline took in **1.4M+ loan ledger rows** across **18,000+ active Ontario contracts**. The old process flagged a loan as past due whenever a payment hadn't landed by its due date.
+
+That sounds reasonable until you look at how money actually moves. Banks don't settle payments on statutory holidays. Some payments settle late in the afternoon, after the day's cutoff. And some customers had approved hardship deferrals that the system didn't know about.
+
+The result was a flood of false alarms. When a dashboard cries wolf often enough, people stop believing it, and real problems get lost in the noise.
+
+## One example that made it real
+
+After an Ontario statutory holiday Monday, a commercial fleet client in the GTA had a scheduled pre-authorized debit (PAD) that settled on **Wednesday instead of Monday**. The client hadn't missed anything. The bank had simply been closed.
+
+But the raw ledger only saw a missing payment, so a six-figure equipment loan was flagged as **"30 days past due."** A collections call to a good customer, over a payment they had made on time, is exactly the kind of mistake that damages trust.
+
+That one case became my test: the pipeline had to recognize it automatically, every time.
+
+## What I built
+
+I designed a semi-automated **Python and SQL ingestion pipeline** that loads the daily loan ledger into a **star-schema data warehouse**, with clear fact tables for payments and delinquencies and dimension tables for dates, contracts and customers.
+
+The key idea was a **quarantine step**. Before anything reached the delinquency fact table, the pipeline checked whether a "late" payment had an innocent explanation:
+
+- **Business-day clearing offsets.** I added an **Ontario statutory-holiday calendar dimension**, so the pipeline knew when banks were closed and how many business days a payment really had to clear.
+- **An audit quarantine table.** Payments delayed by holidays or clearing lags went to a quarantine table for review, not to the delinquency table, so they never triggered a collections alert.
+- **Incremental nightly ETL.** Only new and changed records loaded each night, which kept runs fast and reliable at **99.8% pipeline SLA**.
+
+On top of the warehouse, the Power BI dashboard used a proper date model, with DAX **USERELATIONSHIP** date keys, so the team could see due dates, settlement dates and delinquency status side by side.
+
+## The hard parts
+
+**Messy spreadsheets.** Hardship deferrals and payment extensions arrived every week as Excel files from credit officers. Each one looked a little different: different headers, loan IDs formatted different ways, dates in different formats. A single bad file could break the whole nightly run.
+
+So I built a gate in front of the pipeline:
+
+- a **schema validator** that checked each file before loading it,
+- a **fuzzy header mapper** that matched slightly different column names to the right fields,
+- and a **duplicate-key check** that stopped repeated loans from slipping through.
+
+Bad files got caught and reported instead of crashing the run.
+
+**A sneaky time zone bug.** Settlement timestamps were stored in **UTC**, but Ontario banking cutoffs run on **Eastern Time**. A payment made late in the afternoon in Toronto could look like it arrived the next day. Normalizing every timestamp to Eastern Time before applying the cutoff rules removed a whole category of false delinquency spikes.
+
+## Who I worked with
+
+This wasn't a solo project. I worked closely with:
+
+- **Commercial Risk and BI Analysts**, to define the Power BI star schema and the DAX date logic,
+- **Credit and Collections Officers** in Toronto, who supplied the weekly hardship-deferral files and told me what a "real" delinquency looked like on the ground,
+- and the **Commercial Risk Manager**, who reviewed and signed off on every clearing-lag business rule before it went live.
+
+Getting sign-off on the rules mattered as much as the code. A quarantine rule decides which customers get a collections call, so the business had to agree with it.
+
+## The results
+
+| Metric | Result |
+| --- | --- |
+| False-positive delinquency alerts | Down **62%** |
+| Unnecessary collections calls | **410+** prevented per quarter |
+| Manual reconciliation | **6+ hours** saved per week |
+| Pipeline reliability | **99.8%** nightly SLA |
+| Scale | **1.4M+** daily rows, **18,000+** contracts |
+
+## What I learned
+
+- **Understand how the data is created before you judge it.** The "late" payments weren't a data error. They were how banking calendars work. The fix came from understanding the business, not from a cleverer query.
+- **Quarantine, don't delete.** Routing doubtful records to an audit table kept the pipeline honest and gave the team a place to double-check edge cases.
+- **Guard the front door.** Validating messy inputs before they enter the pipeline is far cheaper than cleaning up after a broken nightly run.
+- **A dashboard is only useful if people trust it.** Cutting false alarms did more for the collections team than adding new charts ever could.

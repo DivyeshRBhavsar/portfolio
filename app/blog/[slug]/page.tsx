@@ -7,8 +7,9 @@ import { Atkinson_Hyperlegible, Literata } from 'next/font/google';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import { getAllPosts, getPostBySlug } from '@/lib/posts';
 import PostMetaLine from '@/components/blog/PostMetaLine';
+import { WorkBadge } from '@/components/blog/PostCard';
 import ReadingRoom from '@/components/blog/ReadingRoom';
-import { contactDiscussPost } from '@/components/character/luffyLines';
+import { blogResultsHeading, contactDiscussPost } from '@/components/character/luffyLines';
 import { headingComponents } from '@/components/blog/mdxHeadings';
 
 /** The site's link-preview image (app/opengraph-image.png) and its alt text, for posts. */
@@ -77,6 +78,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const post = getPostBySlug(slug);
   if (!post) notFound();
+  const work = post.meta.work;
+  const workLine = work ? [work.company, work.role, work.period].filter(Boolean).join(' · ') : '';
 
   return (
     <ReadingRoom
@@ -88,13 +91,32 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       {/* data-visit-label: VisitTracker remembers the post by its title (home "Continue"). */}
       <article data-visit-label={post.meta.title}>
         <header className="mb-10">
-          <Link href="/blog" className="font-mono text-sm text-red-deep hover:underline">
-            / blog
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Link href="/blog" className="font-mono text-sm text-red-deep hover:underline">
+              / blog
+            </Link>
+            {work && <WorkBadge />}
+          </div>
           <h1 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">
             {post.meta.title}
           </h1>
+          {workLine && <p className="mt-3 font-medium text-ink">{workLine}</p>}
           <PostMetaLine post={post.meta} className="mt-4 text-sm" />
+          {work && work.results.length > 0 && (
+            <section aria-labelledby="post-results" className="mt-6 rounded-xl border-2 border-ink/15 p-4 sm:p-5">
+              <h2 id="post-results" className="font-mono text-xs uppercase tracking-wide text-ink-muted">
+                {blogResultsHeading}
+              </h2>
+              <ul className="mt-2 space-y-1.5">
+                {work.results.map((result) => (
+                  <li key={result} className="flex gap-2 text-ink">
+                    <span aria-hidden="true" className="text-red-deep">✓</span>
+                    <span className="min-w-0">{result}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </header>
         <div className="reader-body prose prose-neutral max-w-none prose-headings:font-display prose-headings:text-ink prose-p:text-ink prose-li:text-ink prose-strong:text-ink prose-a:text-red-deep prose-th:text-ink prose-td:text-ink">
           <MDXRemote source={post.content} components={headingComponents()} />

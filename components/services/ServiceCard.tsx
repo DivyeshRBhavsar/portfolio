@@ -6,13 +6,14 @@ import { ChevronDown } from 'lucide-react';
 import {
   workNeedIfHeading,
   workPlanButton,
+  workPostsLabel,
   workProofLabel,
   workStepsHeading,
   workTalkButton,
   workTechToggle,
   workYouGetHeading,
 } from '@/components/character/luffyLines';
-import { NamedStoryLink } from '@/components/home/StoryLinks';
+import { NamedPostLink, NamedStoryLink } from '@/components/home/StoryLinks';
 import type { Service } from '@/lib/services';
 import { contactHref, requestPlan } from './planEvents';
 
@@ -20,7 +21,7 @@ const sub = 'font-mono text-xs uppercase tracking-wide text-ink-muted';
 
 /**
  * One service: promise, who it's for, what you get, the steps as a numbered mini-roadmap,
- * proof stories, optional experience line, the tech (collapsed), and two actions. Its id
+ * proof stories and posts, optional experience line, the tech (collapsed), and two actions. Its id
  * is the service id, so #automation lands here. A highlighted card gets a red ring.
  */
 export default function ServiceCard({ service, highlighted }: { service: Service; highlighted: boolean }) {
@@ -99,6 +100,19 @@ export default function ServiceCard({ service, highlighted }: { service: Service
             {service.proof.map((story) => (
               <li key={story.slug}>
                 <NamedStoryLink href={story.href} name={story.title} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {service.posts.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm text-ink-muted">{workPostsLabel}</p>
+          <ul className="space-y-1">
+            {service.posts.map((post) => (
+              <li key={post.slug}>
+                <NamedPostLink post={post} />
               </li>
             ))}
           </ul>

@@ -1,8 +1,20 @@
 import Link from 'next/link';
 import { topicColor } from '@/lib/blogTopics';
 import type { PostMeta } from '@/lib/posts';
-import { blogTagsLabel } from '@/components/character/luffyLines';
+import { blogTagsLabel, blogWorkBadge } from '@/components/character/luffyLines';
 import PostMetaLine from './PostMetaLine';
+
+/** "From my work": marks a work post (about a job, with no public code). */
+export function WorkBadge({ className = '' }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex w-fit items-center gap-1 rounded-full border border-ink/25 px-2 py-0.5 text-xs font-medium text-ink ${className}`}
+    >
+      <span aria-hidden="true">💼</span>
+      {blogWorkBadge}
+    </span>
+  );
+}
 
 /** A post in the library: the whole card is the link. The stripe is the topic's colour. */
 export default function PostCard({ post, headingLevel = 3 }: { post: PostMeta; headingLevel?: 2 | 3 }) {
@@ -17,6 +29,7 @@ export default function PostCard({ post, headingLevel = 3 }: { post: PostMeta; h
         className="absolute inset-y-0 left-0 w-1.5"
         style={{ backgroundColor: topicColor(post.topic) }}
       />
+      {post.work && <WorkBadge className="mb-2" />}
       <PostMetaLine post={post} />
       <Heading className="mt-3 font-display text-lg font-semibold leading-snug text-ink group-hover:text-red-deep">
         {post.title}

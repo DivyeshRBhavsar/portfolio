@@ -70,7 +70,12 @@ export default function LifeStory({
       {experience && (
         <Chapter id="story-experience">
           <ChapterHeader id="story-experience-title" title={experience.title} luffy={experience.luffy} />
-          <ExperienceChapter jobs={experience.jobs} tables={buildTables(story)} />
+          <ExperienceChapter
+            jobs={experience.jobs}
+            tables={buildTables(story)}
+            workNote={experience.workNote}
+            sideWork={experience.sideWork}
+          />
         </Chapter>
       )}
 

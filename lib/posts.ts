@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import { levelFor, topicFor, type Level, type TopicSlug } from './blogTopics';
+import type { PostRef } from './lifeStoryTypes';
 import { markdownHeadingText, slugCounter, slugify } from './slug';
 
 const POSTS_DIR = path.join(process.cwd(), 'content', 'blog');
@@ -13,6 +14,8 @@ const WORDS_PER_MINUTE = 220;
  * Frontmatter fields: title, date (YYYY-MM-DD), summary, topic (one of lib/blogTopics,
  * else Other), level (Beginner, Intermediate, Deep dive), series ({ name, part },
  * optional) and tags (optional list). Reading time is worked out from the text.
+ * Work posts (about a job, with no public code) add workPost: true and, optionally,
+ * company, role, period, location and results (a short list of outcomes).
  */
 export type PostMeta = {
   slug: string;
@@ -25,6 +28,17 @@ export type PostMeta = {
   tags: string[];
   /** Whole minutes, at least 1. */
   readingMinutes: number;
+  /** Set for work posts only (workPost: true); other posts have none of these. */
+  work: WorkInfo | null;
+};
+
+/** A work post's details: "company · role · period" under the title, results as highlights. */
+export type WorkInfo = {
+  company?: string;
+  role?: string;
+  period?: string;
+  location?: string;
+  results: string[];
 };
 
 /** An h2 or h3 in the post, for the table of contents. */
@@ -75,6 +89,21 @@ function seriesOf(value: unknown): PostMeta['series'] {
   return { name: s.name.trim(), part: Number.isInteger(part) && part > 0 ? part : 1 };
 }
 
+const optText = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
+function workOf(data: Record<string, unknown>): WorkInfo | null {
+  if (data.workPost !== true) return null;
+  return {
+    company: optText(data.company),
+    role: optText(data.role),
+    period: optText(data.period),
+    location: optText(data.location),
+    results: Array.isArray(data.results)
+      ? data.results.filter((r): r is string => typeof r === 'string' && r.trim() !== '').map((r) => r.trim())
+      : [],
+  };
+}
+
 function parse(slug: string, raw: string) {
   const { data, content } = matter(raw);
   const lines = withoutCode(content);
@@ -88,6 +117,7 @@ function parse(slug: string, raw: string) {
     series: seriesOf(data.series),
     tags: Array.isArray(data.tags) ? data.tags.filter((t): t is string => typeof t === 'string') : [],
     readingMinutes: readingMinutes(lines),
+    work: workOf(data),
   };
   return { meta, content, headings: headingsOf(lines) };
 }
@@ -111,3 +141,9 @@ export function getPostBySlug(slug: string) {
   return parse(slug, fs.readFileSync(filePath, 'utf-8'));
 }
 
+
+/** A link to a post, by slug; null when content/blog/<slug>.mdx doesn't exist. */
+export function postRef(slug: string): PostRef | null {
+  const post = getPostBySlug(slug);
+  return post ? { slug, title: post.meta.title, href: `/blog/${slug}` } : null;
+}

@@ -53,20 +53,10 @@
     "luffy": "Every job taught him something. Some of the best lessons came from the least expected places!",
     "jobs": [
       {
-        "role": "AI Response Evaluator (Freelance)",
-        "company": "Mercor",
-        "place": "Remote",
-        "start": "TODO: YYYY-MM",
-        "end": "present",
-        "kind": "data",
-        "did": "Evaluating AI model responses against detailed rubric scales on freelance projects",
-        "learned": "Judging an answer fairly against a rubric takes as much rigour as writing one"
-      },
-      {
         "role": "AI Resident",
         "company": "Apziva",
         "place": "Canada (remote)",
-        "start": "2026-05",
+        "start": "2026-01",
         "end": "present",
         "kind": "data",
         "did": "Designing and building machine learning solutions for real client projects: customer happiness prediction, a two-layer term deposit calling model, and an LLM-based candidate ranking pipeline",
@@ -78,24 +68,32 @@
         ]
       },
       {
-        "role": "Data Analyst",
+        "role": "Data Engineer",
         "company": "Coast Capital Savings",
         "place": "Toronto, Ontario, Canada",
-        "start": "2024-10",
-        "end": "2026-05",
+        "start": "2024-06",
+        "end": "2025-12",
         "kind": "data",
-        "did": "Analysed over a million member, transaction and loan records a month, built and maintained 15+ Power BI dashboards for leadership, wrote SQL on a Snowflake warehouse, and automated recurring reports, cutting manual work by 45%",
-        "learned": "A dashboard is only useful if leadership trusts the numbers, so reconciliation and data governance come first"
+        "did": "Built the data pipeline behind a loan delinquency early-warning system: a Python and SQL pipeline loading 1.4M+ daily loan records into a star-schema warehouse with 99.8% nightly reliability, quarantine rules that cut false delinquency alerts by 62%, and 15+ Power BI dashboards for leadership that improved reporting accuracy by 30%",
+        "learned": "A dashboard is only useful if people trust it. Cutting false alarms did more for the collections team than adding new charts",
+        "post": {
+          "label": "Read the story",
+          "slug": "coast-capital-delinquency-early-warning"
+        }
       },
       {
         "role": "Data Analyst",
         "company": "Bloomberg",
-        "place": "Delhi, India (remote while studying in Canada, 2022–2023)",
+        "place": "Delhi, India (remote, working with London and New York)",
         "start": "2020-11",
-        "end": "2023-12",
+        "end": "2022-09",
         "kind": "data",
-        "did": "Processed and validated 500K+ daily market data records, wrote SQL for fixed-income and equities reporting, and built Python validation programs that improved data quality assessments by 35%",
-        "learned": "At market scale, small data errors become big ones, so automated validation beats manual checking"
+        "did": "Built a Python and SQL reconciliation pipeline and a Power BI exception dashboard for 3.2M+ monthly billing records, cutting month-end close from 4 days to 6 hours and recovering $64K+ a year in unbilled usage. Also built validation checks for 500K+ daily market data records, improving data quality by 35%",
+        "learned": "The expensive errors hide between systems. The billing table was mostly right; the money leaked through agreements stored somewhere else",
+        "post": {
+          "label": "Read the story",
+          "slug": "bloomberg-billing-reconciliation"
+        }
       },
       {
         "role": "Junior Android Developer (Intern)",
@@ -117,7 +115,24 @@
         "did": "Built and maintained Python scripts and applications",
         "learned": "Writing code other people maintain teaches you to keep it simple and readable"
       }
-    ]
+    ],
+    "workNote": "Some of my best work was done inside companies that keep their code, data and client details private, so there's no public repo for it. Instead, I've written up the problem, the approach and the results, without client names or internal details.",
+    "sideWork": {
+      "title": "On the side",
+      "luffy": "And when the day job is done, Divyesh keeps learning on the side!",
+      "items": [
+        {
+          "role": "AI Response Evaluator",
+          "company": "Mercor",
+          "type": "Freelance side work",
+          "place": "Remote",
+          "when": "On and off, as projects come up",
+          "did": "Evaluating AI model responses against detailed rubrics on short freelance projects, helping make AI answers more accurate and useful",
+          "why": "A way to keep learning something new: seeing how AI models are judged and improved, from the inside",
+          "learned": "Judging an answer fairly against a rubric takes as much rigour as writing one"
+        }
+      ]
+    }
   },
   "tracks": {
     "title": "Chapter 3: What I can do for your team",
@@ -183,10 +198,35 @@
           "scikit-learn",
           "XGBoost / CatBoost",
           "Statistics",
-          "Power BI",
-          "Snowflake"
+          "Power BI"
         ],
-        "resume": "TODO: /resumes/data-scientist.pdf"
+        "resume": "TODO: /resumes/data-scientist.pdf",
+        "posts": [
+          "bloomberg-billing-reconciliation"
+        ]
+      },
+      {
+        "id": "data-engineer",
+        "role": "Data Engineer",
+        "pitch": "Reliable pipelines and warehouses that turn messy daily data into numbers people trust.",
+        "evidence": [],
+        "posts": [
+          "coast-capital-delinquency-early-warning",
+          "bloomberg-billing-reconciliation"
+        ],
+        "experience": [
+          "Coast Capital Savings",
+          "Bloomberg"
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "ETL",
+          "Star schema",
+          "Data quality",
+          "Power BI & DAX"
+        ],
+        "resume": "TODO: /resumes/data-engineer.pdf"
       },
       {
         "id": "software",
@@ -233,12 +273,12 @@
   "now": {
     "title": "Chapter 4: What I'm up to now",
     "luffy": "And here's what's on his desk right now!",
-    "updated": "2026-11",
+    "updated": "2026-12",
     "items": [
       {
         "icon": "🧪",
-        "label": "Working",
-        "text": "Evaluating AI model responses against rubric scales as a freelance evaluator with Mercor"
+        "label": "Side work",
+        "text": "Evaluating AI model responses against rubrics as a freelance side gig with Mercor, whenever projects come up"
       },
       {
         "icon": "📂",
@@ -263,7 +303,7 @@
       {
         "icon": "🎯",
         "label": "Looking for",
-        "text": "AI engineer, web developer, data scientist and software developer roles"
+        "text": "AI engineer, web developer, data scientist, data engineer and software developer roles"
       }
     ]
   },
@@ -271,7 +311,7 @@
     "title": "Let's talk",
     "luffy": "Liked what you saw? Divyesh would love to hear from you!",
     "linkedin": "https://www.linkedin.com/in/divyesh-bhavsar-aaaa98152",
-    "availability": "Open to AI engineering, web development, data science and software development roles",
+    "availability": "Open to AI engineering, web development, data science, data engineering and software development roles",
     "email": "divyeshbhavsar567@gmail.com",
     "resumeNote": "Résumés for each role are on the role cards in Chapter 3"
   }

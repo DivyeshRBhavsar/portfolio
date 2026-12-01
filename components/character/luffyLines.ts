@@ -403,6 +403,9 @@ export const blogSeriesLabel = "{name} · Part {n}";
 export const blogTopicLabel = "Topic";
 export const blogLevelLabel = "Level";
 export const blogTagsLabel = "Tags";
+// Work posts (about a job, with no public code): the badge and the results list.
+export const blogWorkBadge = "From my work";
+export const blogResultsHeading = "Results";
 
 // Continue where you left off (post pages, when a reader comes back to an unfinished post).
 export const continueReadingPrompts = [
@@ -478,6 +481,8 @@ export const homeCertificationsLabel = "Certifications";
 // Named story links on the home page: "<label> <Project name> ▶". Screen readers hear
 // "{prefix}: <Project name>".
 export const homeWatchStoryPrefix = "Watch the story";
+// Post links (work write-ups and related posts): screen readers hear "{prefix}: <Post title>".
+export const homeReadPostPrefix = "Read the post";
 
 // Chapter 2
 export const homeDidLabel = "What I did";
@@ -485,6 +490,11 @@ export const homeLearnedLabel = "What I learned";
 export const homeKindLabels = { software: "Software", data: "Data" };
 export const homeExperienceViewLabel = "How to show my experience";
 export const homeExperienceViews = { timeline: "Timeline", query: "Query my experience" };
+// Side work (after the timeline): the badge on each card, and the "why" label.
+export const homeSideWorkBadge = "Side work · Freelance";
+export const homeWhyLabel = "Why I do it";
+// Chapter 3: a track's posts, under the proof stories.
+export const homeTrackPostsHeading = "Read about it";
 
 // The SQL terminal (Chapter 2, "Query my experience")
 export const sqlTerminalTitle = "career.sql";
@@ -582,6 +592,8 @@ export const workYouGetHeading = "What you get";
 export const workStepsHeading = "How it goes";
 // Shown before the named story links on each card.
 export const workProofLabel = "See similar work:";
+// Shown before the post links on each card (work write-ups with no public code).
+export const workPostsLabel = "Read about similar work:";
 export const workTechToggle = "What I'd use";
 export const workPlanButton = "Plan this project";
 export const workTalkButton = "Talk about this";

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { postRef as findPost } from './posts';
 import { getStory } from './stories';
 import { isTodo } from './storyTypes';
 import {
@@ -13,7 +14,10 @@ import {
   type JobKind,
   type LifeStory,
   type NowItem,
+  type PostRef,
   type Principle,
+  type SideWork,
+  type SideWorkItem,
   type StoryRef,
   type Track,
 } from './lifeStoryTypes';
@@ -95,6 +99,55 @@ function storyRefs(o: Obj, key: string, where: string): StoryRef[] {
     if (typeof v !== 'string') return fail(at, 'must be a story slug');
     return isTodo(v) || v.trim() === '' ? [] : [storyRef(v.trim(), at)];
   });
+}
+
+function postRef(slug: string, where: string): PostRef {
+  return findPost(slug) ?? fail(where, `"${slug}" is not a blog post (content/blog/${slug}.mdx)`);
+}
+
+function postRefs(o: Obj, key: string, where: string): PostRef[] {
+  return arr(o, key, where).flatMap((v, i) => {
+    const at = `${where}${key}[${i}]`;
+    if (typeof v !== 'string') return fail(at, 'must be a post slug');
+    return isTodo(v) || v.trim() === '' ? [] : [postRef(v.trim(), at)];
+  });
+}
+
+/** A job's "post" {label, slug}: both required, the post must exist; a TODO hides the link. */
+function jobPost(j: Obj, where: string): Job['post'] {
+  if (j.post === undefined || j.post === null) return undefined;
+  const w = `${where}post.`;
+  const p = obj(j.post, w.slice(0, -1));
+  if ([p.label, p.slug].some((v) => typeof v === 'string' && isTodo(v))) return undefined;
+  return { label: text(p, 'label', w), ...postRef(text(p, 'slug', w), `${w}slug`) };
+}
+
+/** experience.sideWork {title, luffy, items[]}: undefined when missing or nothing is left. */
+function sideWorkOf(exp: Obj): SideWork | undefined {
+  if (exp.sideWork === undefined || exp.sideWork === null) return undefined;
+  const w = 'experience.sideWork.';
+  const sw = obj(exp.sideWork, w.slice(0, -1));
+  const items: SideWorkItem[] = arr(sw, 'items', w).flatMap((v, i) => {
+    const at = `${w}items[${i}].`;
+    const o = obj(v, at.slice(0, -1));
+    const role = opt(o, 'role', at);
+    const company = opt(o, 'company', at);
+    if (!role || !company) return [];
+    return [
+      {
+        side: true as const,
+        role,
+        company,
+        type: opt(o, 'type', at),
+        place: opt(o, 'place', at),
+        when: opt(o, 'when', at),
+        did: opt(o, 'did', at),
+        why: opt(o, 'why', at),
+        learned: opt(o, 'learned', at),
+      },
+    ];
+  });
+  return items.length ? { ...chapter(sw, w), items } : undefined;
 }
 
 function chapter(o: Obj, where: string): Chapter {
@@ -202,10 +255,13 @@ export function getLifeStory(): LifeStory {
         did: opt(j, 'did', w),
         learned: opt(j, 'learned', w),
         stories: storyRefs(j, 'stories', w),
+        post: jobPost(j, w),
       };
       return role && company ? [job] : [];
     })
     .sort(byStartDesc);
+  const workNote = opt(exp, 'workNote', 'experience.');
+  const sideWork = sideWorkOf(exp);
 
   // ── Chapter 3: tracks ──
   const tr = obj(root.tracks, 'tracks');
@@ -213,11 +269,16 @@ export function getLifeStory(): LifeStory {
     const w = `tracks.items[${i}].`;
     const t = obj(v, w.slice(0, -1));
     const role = opt(t, 'role', w);
-    const experience = strings(t, 'experience', w).flatMap((company, k) => {
-      if (!allCompanies.has(company)) {
-        return fail(`${w}experience[${k}]`, `"${company}" doesn't match any experience.jobs company`);
+    // A company from the jobs, else from the side work (e.g. occasional freelance work).
+    const experience = strings(t, 'experience', w).flatMap((company, k): (Job | SideWorkItem)[] => {
+      const side = sideWork?.items.filter((item) => item.company === company) ?? [];
+      if (!allCompanies.has(company) && side.length === 0) {
+        return fail(
+          `${w}experience[${k}]`,
+          `"${company}" doesn't match any experience.jobs or experience.sideWork.items company`
+        );
       }
-      return jobs.filter((job) => job.company === company);
+      return allCompanies.has(company) ? jobs.filter((job) => job.company === company) : side;
     });
     const track: Track = {
       id: text(t, 'id', w),
@@ -225,6 +286,7 @@ export function getLifeStory(): LifeStory {
       pitch: opt(t, 'pitch', w),
       evidence: storyRefs(t, 'evidence', w),
       experience,
+      posts: postRefs(t, 'posts', w),
       skills: strings(t, 'skills', w),
       resume: opt(t, 'resume', w),
     };
@@ -263,7 +325,7 @@ export function getLifeStory(): LifeStory {
       stops.length + certifications.length > 0
         ? { ...chapter(edu, 'education.'), stops, certifications }
         : null,
-    experience: jobs.length > 0 ? { ...chapter(exp, 'experience.'), jobs } : null,
+    experience: jobs.length > 0 ? { ...chapter(exp, 'experience.'), jobs, workNote, sideWork } : null,
     tracks:
       items.length + principles.length > 0 ? { ...chapter(tr, 'tracks.'), items, principles } : null,
     now: nowItems.length > 0 ? { ...chapter(nw, 'now.'), updated, items: nowItems } : null,

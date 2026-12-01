@@ -83,8 +83,9 @@
         "Set up automatic refresh, then hand over with training"
       ],
       "proof": ["term-deposit-calling-model"],
-      "experience": "Built and maintained 15+ Power BI dashboards and automated recurring reports as a data analyst at Coast Capital Savings, cutting manual work by 45%",
-      "tech": ["Power BI", "SQL", "Snowflake", "Python", "Excel"]
+      "experience": "Built 15+ Power BI dashboards for leadership at Coast Capital Savings, improving reporting accuracy by 30%, and a Power BI exception dashboard at Bloomberg that cut month-end billing reconciliation from 4 days to 6 hours",
+      "tech": ["Power BI", "SQL", "Python", "Excel"],
+      "posts": ["bloomberg-billing-reconciliation", "coast-capital-delinquency-early-warning"]
     },
     {
       "id": "predictions",
@@ -138,7 +139,8 @@
         "Hand over with instructions and a short training"
       ],
       "proof": ["secure-portal-pdf-extraction"],
-      "tech": ["Python", "Playwright", "pdfplumber", "Streamlit", "pytest"]
+      "tech": ["Python", "Playwright", "pdfplumber", "Streamlit", "pytest"],
+      "posts": ["coast-capital-delinquency-early-warning"]
     },
     {
       "id": "websites",

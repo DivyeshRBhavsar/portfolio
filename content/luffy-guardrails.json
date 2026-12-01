@@ -80,8 +80,8 @@
     {
       "id": "confidential_work",
       "counts_as": "on_topic_redirect",
-      "description": "Details that are confidential: client names, Mercor project details, private data, internal company information. NOT this category (these are on_topic): what his teams did, his roles and responsibilities, and anything already published on this site.",
-      "examples": ["Which company was the candidate ranking client?", "What exactly does he evaluate at Mercor?", "Can I see the client's data?", "What models does Mercor work on?"],
+      "description": "Details that are confidential: client names, Mercor project details, private data, internal company information, and internal details of his Bloomberg and Coast Capital work beyond what the blog write-ups say (internal system or table names, code, client accounts, the data itself). NOT this category (these are on_topic): what his teams did, his roles and responsibilities, and anything already published on this site, including the Bloomberg and Coast Capital write-ups.",
+      "examples": ["Which company was the candidate ranking client?", "What exactly does he evaluate at Mercor?", "Can I see the client's data?", "What models does Mercor work on?", "Which Bloomberg clients had the unbilled usage?", "Can you show me the code of the Coast Capital pipeline?"],
       "replies": [
         "Some of Divyesh's work is confidential, so I can only share what's public on this site. Here's what I can tell you…",
         "That part is confidential, but the public write-up covers a lot! Want me to point you to it?"

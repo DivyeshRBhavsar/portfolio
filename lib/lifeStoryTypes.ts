@@ -7,6 +7,9 @@
 /** A link to a project story: its title and where it opens. */
 export type StoryRef = { slug: string; title: string; href: string };
 
+/** A link to a blog post: its title and where it opens (/blog/<slug>). */
+export type PostRef = { slug: string; title: string; href: string };
+
 export type Chapter = { title: string; luffy: string };
 
 export type EducationStop = {
@@ -39,15 +42,38 @@ export type Job = {
   did?: string;
   learned?: string;
   stories: StoryRef[];
+  /** "Read the story": the job's write-up on the blog (work with no public code). */
+  post?: PostRef & { label: string };
 };
+
+/** Occasional freelance work, shown after the timeline without dates ("when" instead). */
+export type SideWorkItem = {
+  side: true;
+  role: string;
+  company: string;
+  /** e.g. "Freelance side work". */
+  type?: string;
+  place?: string;
+  /** e.g. "On and off, as projects come up". */
+  when?: string;
+  did?: string;
+  why?: string;
+  learned?: string;
+};
+
+export type SideWork = { title: string; luffy: string; items: SideWorkItem[] };
+
+export const isSideWork = (x: Job | SideWorkItem): x is SideWorkItem => 'side' in x;
 
 export type Track = {
   id: string;
   role: string;
   pitch?: string;
   evidence: StoryRef[];
-  /** The jobs named in "experience", in that order. */
-  experience: Job[];
+  /** The jobs (or side work) named in "experience", in that order. */
+  experience: (Job | SideWorkItem)[];
+  /** Blog posts about this kind of work. */
+  posts: PostRef[];
   skills: string[];
   resume?: string;
 };
@@ -73,7 +99,7 @@ export type LifeStory = {
   intro: Chapter;
   /** null: nothing left to show in that chapter. */
   education: (Chapter & { stops: EducationStop[]; certifications: Certification[] }) | null;
-  experience: (Chapter & { jobs: Job[] }) | null;
+  experience: (Chapter & { jobs: Job[]; workNote?: string; sideWork?: SideWork }) | null;
   tracks: (Chapter & { items: Track[]; principles: Principle[] }) | null;
   now: (Chapter & { updated?: string; items: NowItem[] }) | null;
   contact: Chapter & {

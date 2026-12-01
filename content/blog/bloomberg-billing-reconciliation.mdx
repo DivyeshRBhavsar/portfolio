@@ -1,0 +1,81 @@
+---
+title: "From 4 Days to 6 Hours: Fixing Month-End Billing Reconciliation at Bloomberg"
+date: "2026-12-01"
+company: "Bloomberg"
+role: "Data Analyst"
+period: "November 2020 – September 2022"
+location: "Delhi, India (working with London and New York)"
+author: "Divyesh Bhavsar"
+topic: "Data Engineering"
+level: "Intermediate"
+workPost: true
+summary: "How I replaced 14 Excel workbooks with an automated exception queue, and why the hardest part of billing data is the agreements that live outside the billing table."
+tags: ["data-reconciliation", "python", "sql", "power-bi", "dax", "etl", "financial-data"]
+results:
+  - "Month-end reconciliation cut from 4 days to 6 hours"
+  - "$64K+ in annual unbilled usage recovered"
+  - "14 manual Excel workbooks replaced with one automated queue"
+  - "3.2M+ monthly records across 4,800+ institutional accounts"
+---
+
+## The short version
+
+At Bloomberg, I worked on the data that decides what institutional clients are billed for their data feeds and Terminal access. Every month, more than **3.2 million usage, entitlement and billing records** across **4,800+ institutional accounts** had to line up.
+
+I built a semi-automated reconciliation pipeline and a Power BI exception dashboard that cut month-end close from **4 days to 6 hours**, recovered **$64K+ a year in unbilled usage**, and replaced **14 manual Excel workbooks** with a single automated exception queue.
+
+## Why there's no code to show
+
+This was internal work at Bloomberg, and like most financial companies, Bloomberg keeps its code, data and client details private. So there's no repo or notebook to link to here. Instead, I've described the problem, what I built and the results, with client names and internal system details left out. I'm happy to go deeper in a conversation, within what I'm allowed to share.
+
+## The problem: a month-end held together by VLOOKUPs
+
+Before this project, reconciling billing at month-end meant working through 14 separate Excel workbooks, joined together with VLOOKUPs. It took about four days, and it was easy to miss things.
+
+The hardest cases weren't in the main billing table at all. About **4% of institutional accounts** had custom, manually negotiated fee-waiver agreements, stored in separate records. Standard billing logic didn't know they existed, so when a waiver started, changed or ended, the numbers could quietly go wrong.
+
+## One example that made it real
+
+A European asset-management client signed a global enterprise agreement that included a **six-month promotional waiver** on real-time fixed-income and FX data-feed add-ons.
+
+When the six months ended, billing should have resumed automatically. It didn't. An old product (SKU) mapping stopped the standard billing process from picking the add-ons back up, so the client kept using the data without being billed, **thousands of dollars every month**.
+
+Nobody had done anything wrong. The gap lived between two systems, which is exactly where manual reconciliation struggles. The new exception queue was what finally caught it.
+
+## What I built
+
+I built a semi-automated **Python and SQL reconciliation pipeline** that compared what each client was entitled to, what they actually used, and what they were billed.
+
+Anything that didn't match went into an **automated exception queue**, shown in a **Power BI entitlement dashboard**. Instead of hunting through workbooks, the billing team could open one view and see exactly which accounts needed attention, and why.
+
+The custom fee-waiver riders were pulled into the same process, so expired waivers, missing billing and unusual mappings were flagged automatically rather than discovered by accident.
+
+## The hard parts
+
+**Many currencies, moving targets.** Invoices went out in **USD, EUR, GBP and INR**, and clients often upgraded seats or data feeds in the middle of a month. To compare amounts fairly, I wrote DAX logic, using functions like **SUMX, COALESCE and RELATEDTABLE**, that applied daily exchange rates and **exact day-by-day proration**. Only then could the dashboard calculate measures like net effective yield and fee-waiver leakage in dollars.
+
+**Working across time zones.** I worked mostly remotely from Delhi, while the billing teams sat in **London and New York**. Much of the coordination happened asynchronously, so clear written notes and well-documented exceptions mattered as much as the code. When someone in New York opened the dashboard in their morning, everything they needed had to already be there.
+
+## Who I worked with
+
+- **Global Commercial Operations and Billing Specialists**, who verified regional enterprise contract terms,
+- **Enterprise Sales Account Managers**, who confirmed which custom fee waivers had actually been approved,
+- and a **Data Platform Engineer**, who scheduled the automated staging loads and set up Power BI incremental refresh.
+
+## The results
+
+| Metric | Result |
+| --- | --- |
+| Month-end reconciliation | **4 days → 6 hours** |
+| Unbilled usage recovered | **$64K+** per year |
+| Manual workbooks retired | **14** |
+| Scale | **3.2M+** monthly rows, **4,800+** accounts |
+
+Alongside this project, I also built Python validation checks for **500K+ daily market data records**, which improved data quality by **35%**.
+
+## What I learned
+
+- **The expensive errors hide between systems.** The main billing table was mostly right. The money leaked through agreements stored somewhere else.
+- **Exceptions are the product.** A good reconciliation tool doesn't show everything. It shows the few things a person needs to look at today.
+- **Get the units right before the totals.** With four currencies and mid-month changes, a total is only meaningful once every row is converted and prorated correctly.
+- **Write for the person in the next time zone.** When your teammates start their day as yours ends, clear documentation is part of the work, not an extra.

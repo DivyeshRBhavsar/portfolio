@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
-import { formatRange, type Principle, type Track } from '@/lib/lifeStoryTypes';
+import { formatRange, isSideWork, type Principle, type Track } from '@/lib/lifeStoryTypes';
 import {
   contactHireMe,
   homeDownloadResume,
@@ -11,13 +11,15 @@ import {
   homePrinciplesHeading,
   homeProofLink,
   homeRolePickerLabel,
+  homeSideWorkBadge,
   homeSkillsHeading,
   homeTrackExperienceHeading,
+  homeTrackPostsHeading,
   homeWatchStoryPrefix,
 } from '@/components/character/luffyLines';
 import { fill } from '@/components/character/speech';
 import { KindTag } from './ExperienceChapter';
-import { NamedStoryLink } from './StoryLinks';
+import { NamedPostLink, NamedStoryLink } from './StoryLinks';
 
 /**
  * Chapter 3: one button per role (the first chosen); the chosen role's pitch, skills,
@@ -97,11 +99,35 @@ export default function TracksChapter({ items, principles }: { items: Track[]; p
               </div>
             )}
 
+            {track.posts.length > 0 && (
+              <div className="mt-5">
+                <h4 className={sub}>{homeTrackPostsHeading}</h4>
+                <ul className="mt-1 space-y-1">
+                  {track.posts.map((post) => (
+                    <li key={post.slug}>
+                      <NamedPostLink post={post} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {track.experience.length > 0 && (
               <div className="mt-5">
                 <h4 className={sub}>{homeTrackExperienceHeading}</h4>
                 <ul className="mt-2 space-y-2">
                   {track.experience.map((job) => {
+                    if (isSideWork(job)) {
+                      return (
+                        <li key={`${job.role}-${job.company}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                          <span className="inline-flex items-center rounded-full border border-dashed border-ink/30 px-2 py-0.5 text-xs font-medium text-ink">
+                            {homeSideWorkBadge}
+                          </span>
+                          <span className="font-medium text-ink">{job.role}</span>
+                          <span className="text-ink-muted">· {job.company}</span>
+                        </li>
+                      );
+                    }
                     const dates = formatRange(job.start, job.end);
                     return (
                       <li key={`${job.role}-${job.company}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

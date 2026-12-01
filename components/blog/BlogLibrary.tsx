@@ -20,7 +20,7 @@ import {
   blogShelfProgress,
 } from '@/components/character/luffyLines';
 import { fill } from '@/components/character/speech';
-import PostCard from './PostCard';
+import PostCard, { WorkBadge } from './PostCard';
 import PostMetaLine from './PostMetaLine';
 import TopicChips from './TopicChips';
 import { BLOG_FILTER_PENDING_ATTR } from './readerSettings';
@@ -215,6 +215,7 @@ export default function BlogLibrary({ posts }: { posts: PostMeta[] }) {
                   className="mb-2 block h-1 w-12 rounded-full"
                   style={{ backgroundColor: topicColor(pick.topic) }}
                 />
+                {pick.work && <WorkBadge className="mb-2" />}
                 <span className="block font-display text-xl font-semibold leading-snug text-ink group-hover:text-red-deep">
                   {pick.title}
                 </span>

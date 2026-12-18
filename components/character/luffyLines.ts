@@ -284,6 +284,9 @@ export const projectsViewLabels = {
   story: "🎬 Story mode with Luffy",
 };
 export const watchStoryLabel = "▶ Watch the story";
+// Under the button, when the repo has another story (e.g. version 1): "Earlier version: <title> ▶".
+// Screen readers hear "{watchStoryPrefix}: <title>".
+export const cardEarlierVersionLabel = "Earlier version:";
 export const surpriseMeLabel = "Surprise me 🎲";
 export const storyPickerListLabel = "Project stories";
 export const comingSoonLabel = "Coming soon";
@@ -406,6 +409,8 @@ export const blogTagsLabel = "Tags";
 // Work posts (about a job, with no public code): the badge and the results list.
 export const blogWorkBadge = "From my work";
 export const blogResultsHeading = "Results";
+// Screen-reader name for a post's table box (it scrolls sideways on narrow screens).
+export const blogTableLabel = "Table";
 
 // Continue where you left off (post pages, when a reader comes back to an unfinished post).
 export const continueReadingPrompts = [

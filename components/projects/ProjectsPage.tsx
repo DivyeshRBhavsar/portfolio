@@ -1,7 +1,7 @@
 import { allCategories, categorizeRepos, type ProjectCategories } from '@/lib/categories';
 import { getShowcaseRepos, isBuildPhase } from '@/lib/github';
-import { getStories, reposFromStories, storiesByRepoId } from '@/lib/stories';
-import type { Story } from '@/lib/storyTypes';
+import { allStoriesByRepoId, getStories, reposFromStories } from '@/lib/stories';
+import { publicStory, type Story, type StorySummary } from '@/lib/storyTypes';
 import { ExternalLink } from 'lucide-react';
 import PageHero from '@/components/PageHero';
 import {
@@ -17,11 +17,11 @@ import ProjectsView from './ProjectsView';
 /** GitHub's repos with their stories and categories; `offline` = story files only, no requests. */
 async function loadProjects(stories: Story[], offline: boolean) {
   const repos = offline ? reposFromStories(stories) : await getShowcaseRepos();
-  const [storyByRepoId, repoCategories] = await Promise.all([
-    storiesByRepoId(stories, repos, { offline }),
+  const [allByRepoId, repoCategories] = await Promise.all([
+    allStoriesByRepoId(stories, repos, { offline }),
     categorizeRepos(repos, { offline }),
   ]);
-  return { repos, storyByRepoId, repoCategories };
+  return { repos, allByRepoId, repoCategories };
 }
 
 /**
@@ -41,12 +41,18 @@ export default async function ProjectsPage() {
     console.warn('[github] unavailable during the build: /projects shows the projects with story files for now');
     loaded = await loadProjects(stories, true);
   }
-  const { repos, storyByRepoId, repoCategories } = loaded;
-  // Stories inherit their repo's categories ("Other projects" if the repo isn't found).
+  const { repos, allByRepoId, repoCategories } = loaded;
+  // A repo's card opens its main story (lowest order); any other stories of the same repo
+  // (e.g. an earlier version) get a small link on that card.
+  const storyByRepoId: Record<number, StorySummary> = {};
+  const moreStoriesByRepoId: Record<number, StorySummary[]> = {};
+  // Every story inherits its repo's categories ("Other projects" if the repo isn't found).
   const storyCategories: Record<string, ProjectCategories> = {};
-  for (const [repoId, summary] of Object.entries(storyByRepoId)) {
+  for (const [repoId, [main, ...more]] of Object.entries(allByRepoId)) {
+    storyByRepoId[Number(repoId)] = main;
+    if (more.length) moreStoriesByRepoId[Number(repoId)] = more;
     const cats = repoCategories[Number(repoId)];
-    if (cats) storyCategories[summary.slug] = cats;
+    if (cats) for (const summary of [main, ...more]) storyCategories[summary.slug] = cats;
   }
 
   // Hero counts: showcase repos, stories, and areas with at least one project or story.
@@ -88,8 +94,9 @@ export default async function ProjectsPage() {
           categories={allCategories()}
           repoCategories={repoCategories}
           storyCategories={storyCategories}
-          stories={stories}
+          stories={stories.map(publicStory)}
           storyByRepoId={storyByRepoId}
+          moreStoriesByRepoId={moreStoriesByRepoId}
         />
       </div>
     </div>

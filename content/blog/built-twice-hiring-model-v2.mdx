@@ -1,0 +1,129 @@
+---
+title: "Built Twice: Why My Second Hiring Model Has Worse Numbers and Is the Better System"
+date: "2026-12-18"
+author: "Divyesh Bhavsar"
+summary: "I rebuilt my candidate-ranking project for real-time use. Its test scores came out slightly lower, and it's a much better system. Here's what changed, and the five lessons that changed it."
+topic: "NLP & LLMs"
+level: "Intermediate"
+tags: ["vllm", "distillation", "lightgbm", "chromadb", "evaluation", "data-leakage"]
+---
+
+A few weeks ago I wrote about [the score nobody gave](/blog/the-score-nobody-gave): how, as an AI Resident with Apziva, I fine-tuned Qwen2.5-3B to score job candidates the way a client's HR team did. That model worked. It cut the error of a naive baseline by about 45% and ranked candidates in roughly the same order as HR.
+
+Then I read my own work the way a reviewer would, and I didn't like everything I found.
+
+So I built it again. [Version 2](https://github.com/DivyeshRBhavsar/120J1xTr0fpjvfEI/tree/main/version-2) uses the same client, the same 1,266 candidates and the same goal: score each candidate the way HR would, and rank them within a role. Its test numbers came out **slightly worse** than version 1's. It is also, by a wide margin, the better system. This post is about why both of those are true.
+
+## What was wrong with version 1
+
+Version 1 worked end to end, but four things bothered me:
+
+- **It ran in batch.** It extracted facts from a CSV file, 25 headlines at a time. Real candidates arrive one at a time, or in bursts.
+- **It couldn't say how sure it was.** A clean extraction and a guess looked exactly the same.
+- **Its test was too easy.** The split kept candidate IDs apart, but the same headline posted twice, or with a typo, could sit in both training and test.
+- **Its scorer was assumed, not chosen.** I fine-tuned a 3B model because it seemed like the right tool. I never checked whether something simpler would do as well.
+
+Fixing those taught me five lessons.
+
+## Lesson 1: Fix the test before the model
+
+The first change in version 2 wasn't a model. It was the split.
+
+I found **93 rows** that were exact copies of another headline. Harder to see were near-copies: the same headline with a typo, a symbol, or the words in a different order. Even after grouping exact copies, **13 validation and test rows** still had a near-copy in training. A 3B model can effectively remember those, which makes the test look better than it should.
+
+The fix was to compare headlines as small character pieces (3 to 5 characters long), link any pair that was at least 92% similar into a group, and send each whole group to one side of the split. Leaking rows went from **13 to 0**.
+
+From then on, every comparison used 5-fold grouped cross-validation, and the test set was used exactly once, at the end.
+
+> **Takeaway:** a harder test can make your numbers look worse while your system gets better. Make the test honest first.
+
+## Lesson 2: Let a small model do most of the work
+
+For real time, the 3B model was too slow to run on every candidate. So I split the job between two models:
+
+1. A **teacher** (Qwen2.5-3B) labelled the training headlines, with 18 worked examples in its prompt.
+2. A **student** (Llama-3.2-1B) was fine-tuned with LoRA to copy the teacher's answers.
+3. The **student answers first**, with a confidence score for each field.
+4. Only when the student is unsure does the **teacher** answer that field instead.
+
+I also stopped asking the model to make judgement calls. In version 1, it guessed things like experience level. Now the model only **copies** three fields from the text (job title, education and other skills), and simple **rules** handle years, seniority and phrases like "aspiring". Fewer things for the model to get wrong, and every judgement can be explained.
+
+Both models are served with **vLLM**: up to 64 requests at once, the long shared instructions read once and reused, and output forced to valid JSON.
+
+My favourite moment came from a setting I almost didn't question. At first, **0%** of candidates could skip the teacher. The "other skills" field never reached its 95% agreement target, so every candidate waited for the big model. But the scorer only uses whether that field is present, and the student matched the teacher on that 91% of the time. Lowering that one field's target to 85% took the share of candidates that never need the teacher from **0% to 75%**, at a median of about **1 second** per candidate.
+
+> **Takeaway:** ask what the next step actually needs. One relaxed target, on a field the scorer barely used, unlocked the whole speed-up.
+
+One honest caveat: these numbers measure **agreement with the teacher**, not true accuracy. If the teacher is wrong, a perfect student copies the mistake. Hand-labelling a small gold set is the first item on my roadmap.
+
+## Lesson 3: Write the rule before you run the test
+
+I trained three students. **SmolLM2-1.7B** was dropped first: it was no faster than the teacher under load. It has no grouped-query attention, so each token takes about **192 KB** of memory, against 28 to 36 KB for the others, and far fewer requests fit on the GPU at once. For serving many users, a model's memory design matters as much as its size.
+
+That left Llama-3.2-1B and Qwen2.5-1.5B. Before the final runs, I wrote down the rule: *the student that needs the teacher less often wins; within 5 points is a tie.*
+
+Llama won, **75%** against **67%**. Qwen was actually a little faster, and slightly better on its own. But speed wasn't in the rule, so I kept the rule and wrote that down openly.
+
+> **Takeaway:** deciding the rule first stops you from picking your favourite after you've seen the results, even when the rule picks the one you didn't expect.
+
+## Lesson 4: The simple model won
+
+Version 1 assumed a big fine-tuned language model was the best scorer. Version 2 tested that with an A/B test: hold the scorer fixed, change only what it reads (the raw headline, the extracted facts, both, or the teacher's facts), and add a simple **LightGBM** model as a challenger.
+
+| The scorer | Average miss (points) |
+|---|---|
+| 1.5B language model, raw headline | 23.02 |
+| 1.5B language model, teacher's facts | 21.96 |
+| 1.5B language model, student's facts | 21.63 |
+| **LightGBM, student's facts** | **19.41** |
+
+Two things surprised me:
+
+- **Extracted facts made the score more accurate, but not the order.** With LightGBM, facts cut the average miss by 3.6 points. But none of the inputs clearly ranked candidates better inside a role, which is the decision a recruiter actually makes.
+- **A model that trains in seconds on a CPU beat a fine-tuned 1.5B language model.** XGBoost tied with it; linear models missed by more, because HR's scores depend on combinations of facts that trees capture naturally.
+
+> **Takeaway:** always try the simple model. It might not win, but if it does, you've saved a GPU.
+
+## Lesson 5: The ceiling is in the data
+
+When a 1.5B language model and a small LightGBM model stop at the same place, the limit isn't the model.
+
+- **Identical headlines, from the same location, got HR scores 22 points apart on average.** About half of identical pairs differed by 10 points or more. No model can be more consistent than the labels it learns from.
+- **Location acts like a filter.** US candidates averaged **68**, everyone else **24**. A model that learns only "US means high" already reaches a ranking match of 0.48 overall, but inside one role that drops to around 0.25. The order inside a role is the honest target.
+- **More data still helps.** As the training set grew, the average miss kept falling, from **21.5 to 19.2** points.
+
+HR almost certainly saw a full profile, possibly for a specific opening. The model only sees a one-line headline. The next real gains will come from richer data and two questions for the client: is US location a requirement, and which opening was each candidate screened for?
+
+## Retrieval found its real job
+
+In version 1, retrieval blended similar candidates' scores into the prediction. In version 2, I tested it as a scorer, a cache, an extraction shortcut and an "ideal candidate" re-ranker.
+
+It ranked almost as well as LightGBM inside a role, but missed by more points. None of the ideal-candidate profiles helped, including starred ones. A cache restricted to the same market was promising: it reused a past score for 8.6% of new candidates and beat LightGBM on those.
+
+Its best use is the one in the live demo: **explaining each score** with the most similar past candidates and their real HR scores, found in about **6 milliseconds**. A recruiter can look at those and argue with them, which a bare number never allows.
+
+## So why are the numbers worse?
+
+| Test set | Version 1 | Version 2 |
+|---|---|---|
+| Candidates | 190 | 169 (different ones) |
+| Average miss | 16.6 | 17.4 to 17.8 |
+| Ranking match | 0.55 (likely range 0.44 to 0.64) | 0.47 to 0.49 |
+
+Three reasons I don't read this as version 1 being better:
+
+1. **They were tested on different candidates.** With fewer than 200 each, the uncertainty is wide. Version 1's own range includes version 2's result.
+2. **Version 1's test was easier.** Its split let near-copies leak in. Version 2's split doesn't.
+3. **It isn't a like-for-like comparison yet.** Version 2 never trained a 3B scorer on its clean split.
+
+The fair test is a rematch: version 1's published model on version 2's split. That's on the roadmap. What version 2 clearly adds is everything around the score: it works in real time, every field carries a confidence, the scorer trains in seconds, and the test is one you can trust.
+
+## What I'd tell myself before version 1
+
+- **Read your own work like a reviewer.** Most of version 2's improvements came from questioning version 1's numbers, not from new models.
+- **Measure where the decision is made.** For recruiters, that's the order inside a role.
+- **Keep the old version.** Both versions are in the repository on purpose, so you can see not just the final system, but how and why it changed.
+
+The project still has the same responsible-use rule as before: location dominates HR's historical scores and can act as a proxy for things that must never influence hiring, so this is decision support for a person, never automatic rejection.
+
+If you'd like the details, every notebook is on [GitHub](https://github.com/DivyeshRBhavsar/120J1xTr0fpjvfEI), along with a [problem-by-problem account of what changed](https://github.com/DivyeshRBhavsar/120J1xTr0fpjvfEI/blob/main/docs/v1-to-v2.md).

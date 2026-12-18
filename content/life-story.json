@@ -64,7 +64,8 @@
         "stories": [
           "customer-happiness",
           "term-deposit-calling-model",
-          "candidate-ranking"
+          "candidate-ranking",
+          "candidate-ranking-v2"
         ]
       },
       {
@@ -143,6 +144,7 @@
         "role": "AI Engineer",
         "pitch": "Fine-tuning language models, building retrieval systems, and making AI explain itself.",
         "evidence": [
+          "candidate-ranking-v2",
           "candidate-ranking",
           "face-recognition-login"
         ],
@@ -287,7 +289,8 @@
         "stories": [
           "customer-happiness",
           "term-deposit-calling-model",
-          "candidate-ranking"
+          "candidate-ranking",
+          "candidate-ranking-v2"
         ]
       },
       {

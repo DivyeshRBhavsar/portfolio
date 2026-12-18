@@ -4,13 +4,24 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Atkinson_Hyperlegible, Literata } from 'next/font/google';
+import type { ComponentProps } from 'react';
 import { MDXRemote } from 'next-mdx-remote/rsc';
+import remarkGfm from 'remark-gfm';
 import { getAllPosts, getPostBySlug } from '@/lib/posts';
 import PostMetaLine from '@/components/blog/PostMetaLine';
 import { WorkBadge } from '@/components/blog/PostCard';
 import ReadingRoom from '@/components/blog/ReadingRoom';
-import { blogResultsHeading, contactDiscussPost } from '@/components/character/luffyLines';
+import { blogResultsHeading, blogTableLabel, contactDiscussPost } from '@/components/character/luffyLines';
 import { headingComponents } from '@/components/blog/mdxHeadings';
+
+/** Markdown tables (remark-gfm): a focusable box that scrolls sideways on narrow screens. */
+function PostTable(props: ComponentProps<'table'>) {
+  return (
+    <div className="post-table" role="region" aria-label={blogTableLabel} tabIndex={0}>
+      <table {...props} />
+    </div>
+  );
+}
 
 /** The site's link-preview image (app/opengraph-image.png) and its alt text, for posts. */
 const SITE_IMAGE = {
@@ -119,7 +130,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           )}
         </header>
         <div className="reader-body prose prose-neutral max-w-none prose-headings:font-display prose-headings:text-ink prose-p:text-ink prose-li:text-ink prose-strong:text-ink prose-a:text-red-deep prose-th:text-ink prose-td:text-ink">
-          <MDXRemote source={post.content} components={headingComponents()} />
+          <MDXRemote
+            source={post.content}
+            components={{ ...headingComponents(), table: PostTable }}
+            // singleTilde: false, so "~1 s" or "~45%" is never strikethrough (only "~~").
+            options={{ mdxOptions: { remarkPlugins: [[remarkGfm, { singleTilde: false }]] } }}
+          />
         </div>
         <footer className="mt-12 border-t-2 border-ink/10 pt-6">
           <Link

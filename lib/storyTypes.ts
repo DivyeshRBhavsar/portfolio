@@ -52,8 +52,23 @@ export type Story = {
   featured: boolean;
   /** Sort order (lowest first). */
   order: number;
+  /**
+   * Optional one-line technical summary for Luffy's projects overview (lib/luffy/sources.ts).
+   * Never shown on the site, and stripped before stories reach the browser.
+   */
+  luffySummary?: string;
   slides: Slide[];
 };
+
+/** A story as the browser gets it: without the Luffy-only fields. */
+export type PublicStory = Omit<Story, 'luffySummary'>;
+
+/** Drops the Luffy-only fields, so they never reach a page. */
+export function publicStory(story: Story): PublicStory {
+  const copy: Story = { ...story };
+  delete copy.luffySummary;
+  return copy;
+}
 
 /** What a project card and the home badge need to know about a story. */
 export type StorySummary = Pick<Story, 'slug' | 'title' | 'hook'>;

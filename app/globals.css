@@ -854,6 +854,51 @@ html[data-theme='night'][data-reader-theme='auto'] .reading-room .reader-body.pr
   border: 1px solid rgb(var(--c-ink) / 0.15);
 }
 
+/* Tables (markdown pipe tables, via remark-gfm): each sits in a box that scrolls
+   sideways when it's wider than the column, so it never widens the page on phones.
+   Colours come from the theme variables, so every reading theme applies. */
+.reader-body .post-table {
+  margin: 1.75em 0;
+  overflow-x: auto;
+  border: 1px solid rgb(var(--c-ink) / 0.15);
+  border-radius: 0.75rem;
+  background-color: rgb(var(--c-surface));
+}
+.reader-body .post-table:focus-visible {
+  outline: 2px solid rgb(var(--c-ring));
+  outline-offset: 2px;
+}
+.reader-body.prose .post-table table {
+  margin: 0;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+.reader-body.prose .post-table :is(th, td) {
+  padding: 0.6em 0.9em;
+  vertical-align: top;
+}
+.reader-body.prose .post-table thead {
+  background-color: rgb(var(--c-peach));
+  border-bottom: 2px solid rgb(var(--c-ink) / 0.3);
+}
+/* Night: the peach tone is almost the box colour, so the header gets a warm tint of the
+   link colour instead (text contrast on it stays well above WCAG AA). */
+html[data-reader-theme='night'] .reading-room .reader-body .post-table thead,
+html[data-theme='night'][data-reader-theme='auto'] .reading-room .reader-body .post-table thead {
+  background-color: rgb(var(--c-red-deep) / 0.16);
+}
+.reader-body.prose .post-table th {
+  text-align: start;
+  font-weight: 700;
+  color: rgb(var(--c-ink));
+}
+.reader-body.prose .post-table tbody tr:not(:last-child) {
+  border-bottom: 1px solid rgb(var(--c-ink) / 0.15);
+}
+.reader-body.prose .post-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
 /* Sticky toolbar under the site header (its height is measured into --header-h). */
 .reader-toolbar {
   position: sticky;

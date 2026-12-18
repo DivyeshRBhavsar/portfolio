@@ -77,6 +77,7 @@ export default function ProjectsView({
   storyCategories,
   stories,
   storyByRepoId,
+  moreStoriesByRepoId,
 }: {
   repos: Repo[];
   /** Every category in display order ("Other projects" last). */
@@ -87,6 +88,8 @@ export default function ProjectsView({
   /** All stories, sorted by order. */
   stories: Story[];
   storyByRepoId: Record<number, StorySummary>;
+  /** A repo's other stories (e.g. an earlier version), linked from its card. */
+  moreStoriesByRepoId: Record<number, StorySummary[]>;
 }) {
   const pathname = usePathname();
   const hash = useLocationHash();
@@ -209,6 +212,7 @@ export default function ProjectsView({
         selected={category}
         onSelect={selectCategory}
         storyByRepoId={storyByRepoId}
+        moreStoriesByRepoId={moreStoriesByRepoId}
         onWatchStory={openStory}
       />
 

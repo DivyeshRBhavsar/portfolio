@@ -7,7 +7,7 @@ import { getLifeStory } from '@/lib/lifeStory';
 import { formatRange, isSideWork } from '@/lib/lifeStoryTypes';
 import { getAllPosts, getPostBySlug } from '@/lib/posts';
 import { getServices } from '@/lib/services';
-import { getStories, storiesByRepoId } from '@/lib/stories';
+import { allStoriesByRepoId, getStories, parseRepoUrl } from '@/lib/stories';
 import { isTodo, type Slide, type Story } from '@/lib/storyTypes';
 import { SITE_PATHS } from './config';
 
@@ -83,6 +83,7 @@ function storyDocs(skipped: Skipped[]): SourceDoc[] {
       }
       const overview = lines(
         clean(story.hook),
+        clean(story.luffySummary) ? `Summary: ${clean(story.luffySummary)}` : '',
         story.tags?.length ? `Tags: ${story.tags.map(clean).filter(Boolean).join(', ')}` : '',
         clean(story.repo) ? `Code: ${clean(story.repo)}` : ''
       );
@@ -107,6 +108,8 @@ function storyDocs(skipped: Skipped[]): SourceDoc[] {
 export function mdxToText(mdx: string): string {
   return (
     mdx
+      // CRLF files: in multiline mode ^ also matches between \r and \n, which would join lines.
+      .replace(/\r\n?/g, '\n')
       .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '[code example]')
       .replace(/^(import|export)\s.*$/gm, '')
       .replace(/<!--[\s\S]*?-->/g, '')
@@ -119,8 +122,10 @@ export function mdxToText(mdx: string): string {
       .replace(/(\*\*|__)(.+?)\1/g, '$2')
       .replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, '$1$2')
       .replace(/~~(.+?)~~/g, '$1')
-      .replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/gm, '')
-      .replace(/^\s*\|(.*)\|\s*$/gm, (_, row: string) => row.split('|').map((c) => c.trim()).join(' | '))
+      // Tables: drop the |---| row, keep each row on its own line as "cell | cell".
+      // [ \t]* (not \s*), so a match never swallows the line break into the next row.
+      .replace(/^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$\n?/gm, '')
+      .replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, row: string) => row.split('|').map((c) => c.trim()).join(' | '))
       .replace(/^\s*>\s?/gm, '')
       .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, '- ')
       .replace(/[ \t]+/g, ' ')
@@ -137,7 +142,7 @@ function blogDocs(skipped: Skipped[]): SourceDoc[] {
       return [];
     }
     // Code first (a "## " inside a code block isn't a heading), then split at ## / ###.
-    const body = post.content.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '[code example]');
+    const body = post.content.replace(/\r\n?/g, '\n').replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '[code example]');
     const sections: Section[] = [];
     let heading = 'Introduction';
     let buffer: string[] = [];
@@ -306,11 +311,12 @@ async function storyCategories(skipped: Skipped[]): Promise<Map<string, string[]
   try {
     const repos = await getShowcaseRepos();
     if (repos.length === 0) throw new Error('no repos returned');
-    const [byRepo, cats] = await Promise.all([storiesByRepoId(getStories(), repos), categorizeRepos(repos)]);
+    const [byRepo, cats] = await Promise.all([allStoriesByRepoId(getStories(), repos), categorizeRepos(repos)]);
     const names = new Map(allCategories().map((c) => [c.slug, c.name.replace(/^[^\p{L}\p{N}]+/u, '').trim()]));
-    for (const [repoId, summary] of Object.entries(byRepo)) {
+    // Every story of a repo (e.g. version 1 and version 2) gets that repo's categories.
+    for (const [repoId, summaries] of Object.entries(byRepo)) {
       const slugs = cats[Number(repoId)]?.categories ?? [];
-      out.set(summary.slug, slugs.map((slug) => names.get(slug) ?? slug));
+      for (const summary of summaries) out.set(summary.slug, slugs.map((slug) => names.get(slug) ?? slug));
     }
   } catch (error) {
     skipped.push({ file: 'GitHub (project categories)', reason: `unavailable (${(error as Error).message}); the projects overview uses story tags instead` });
@@ -330,12 +336,30 @@ async function overviewDocs(docs: SourceDoc[], skipped: Skipped[]): Promise<Sour
       const hook = (overview[0] ?? '').replace(/([^.!?])$/, '$1.');
       const tags = overview.find((l) => l.startsWith('Tags: '))?.slice('Tags: '.length) ?? '';
       const areas = categories.get(slug)?.length ? categories.get(slug)!.join(', ') : tags;
-      return { title: d.title, areas, hook, url: d.url };
+      const summary = clean(getStories().find((st) => st.slug === slug)?.luffySummary);
+      return { slug, title: d.title, areas, hook, summary, url: d.url };
     });
     // A short list first: a list of different hooks blurs the meaning, while titles under a
     // clear lead match "which projects did he build?" (in any language) far better.
     const short = entries.map((e) => `${e.title}${e.areas ? ` (${e.areas})` : ''}`).join('; ');
-    const detailed = entries.map((e) => `- ${e.title}${e.areas ? ` (${e.areas})` : ''}: ${e.hook} Link: ${e.url}`).join('\n');
+    const detailed = entries
+      .map((e) => `- ${e.title}${e.areas ? ` (${e.areas})` : ''}: ${e.hook}${e.summary ? ` ${e.summary}` : ''} Link: ${e.url}`)
+      .join('\n');
+    // Projects with more than one story in the same repo (e.g. version 1 and version 2).
+    const byRepoName = new Map<string, typeof entries>();
+    for (const e of entries) {
+      const parsed = parseRepoUrl(getStories().find((st) => st.slug === e.slug)?.repo ?? '');
+      if (!parsed) continue;
+      const key = `${parsed.owner}/${parsed.name}`.toLowerCase();
+      byRepoName.set(key, [...(byRepoName.get(key) ?? []), e]);
+    }
+    const versioned = [...byRepoName.values()]
+      .filter((group) => group.length > 1)
+      .map(
+        (group) =>
+          `One project, ${group.length} stories (the same GitHub repository, built more than once): ` +
+          group.map((e) => `"${e.title}" (${e.url})${e.summary ? `: ${e.summary}` : `: ${e.hook}`}`).join(' ')
+      );
     out.push({
       key: 'overview:projects',
       sourceType: 'story',
@@ -348,6 +372,7 @@ async function overviewDocs(docs: SourceDoc[], skipped: Skipped[]): Promise<Sour
           merge: false,
         },
         { heading: 'All project stories', text: `What each of Divyesh's ${entries.length} projects does:\n${detailed}`, merge: false },
+        ...versioned.map((text) => ({ heading: 'Projects built in more than one version', text, merge: false })),
       ],
     });
   }

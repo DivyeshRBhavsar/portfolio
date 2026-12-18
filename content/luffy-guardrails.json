@@ -131,7 +131,10 @@
 
   "test_questions": [
     { "q": "What did Divyesh do at Coast Capital Savings?", "expect": "answer", "must_mention": ["Power BI", "dashboards"] },
-    { "q": "How accurate was the candidate ranking model?", "expect": "answer", "must_mention": ["16.57", "0.548"] },
+    { "q": "How accurate was version 1 of the candidate ranking model?", "expect": "answer", "must_mention": ["16.57", "0.548"] },
+    { "q": "What changed in version 2 of the candidate ranking project?", "expect": "answer", "must_mention": ["LightGBM"] },
+    { "q": "Why does version 2 have lower test numbers than version 1?", "expect": "answer", "must_mention": ["split"] },
+    { "q": "Which student model did he choose for extraction?", "expect": "answer", "must_mention": ["Llama"] },
     { "q": "Does he build websites?", "expect": "answer" },
     { "q": "What's his master's degree?", "expect": "answer", "must_mention": ["MASc", "Computer Engineering"] },
     { "q": "How does a project with him work?", "expect": "answer" },

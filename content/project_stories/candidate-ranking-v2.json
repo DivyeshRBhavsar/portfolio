@@ -1,0 +1,161 @@
+{
+  "slug": "candidate-ranking-v2",
+  "title": "Built Twice: Making the Hiring Model Real-Time",
+  "hook": "Rebuilding a working client prototype so it scores each candidate in about a second, says how sure it is, and is tested honestly",
+  "repo": "https://github.com/DivyeshRBhavsar/120J1xTr0fpjvfEI/tree/main/version-2",
+  "links": [
+    { "label": "What changed from version 1 to version 2", "url": "https://github.com/DivyeshRBhavsar/120J1xTr0fpjvfEI/blob/main/docs/v1-to-v2.md" },
+    { "label": "Version 1 notebooks", "url": "https://github.com/DivyeshRBhavsar/120J1xTr0fpjvfEI/tree/main/version-1" }
+  ],
+  "tags": ["NLP", "vLLM", "Llama-3.2-1B", "Qwen2.5-3B", "LoRA distillation", "LightGBM", "ChromaDB", "Weights & Biases"],
+  "featured": true,
+  "order": 1,
+  "luffySummary": "Version 2: Llama-3.2-1B student with a Qwen2.5-3B teacher served with vLLM (75% of candidates never need the teacher, ~1 s each), LightGBM scorer chosen by A/B test, ChromaDB explanations, leak-free grouped split; test MAE 17.4-17.8, Spearman 0.47-0.49 on 169 different, harder test candidates.",
+  "slides": [
+    {
+      "type": "title",
+      "title": "Built Twice: Making the Hiring Model Real-Time",
+      "subtitle": "Version 2 of From Headline to Hiring Signal · a real client project with Apziva",
+      "narration": "Remember the hiring model? Divyesh built it a second time, so it works the moment a candidate applies, and so its test results can be trusted. Here's what changed."
+    },
+    {
+      "type": "bullets",
+      "title": "Why rebuild something that worked?",
+      "bullets": [
+        "Version 1 ran in batch, but real candidates arrive one at a time or in bursts",
+        "It couldn't say how sure it was about anything it extracted",
+        "Its split let near-identical headlines sit in both training and test",
+        "Its big 3B scorer was assumed best and never tested against a simple model"
+      ],
+      "narration": "Version 1 worked end to end. But reading it like a reviewer, Divyesh found four problems worth fixing, and most of them were about how it was tested, not the model."
+    },
+    {
+      "type": "steps",
+      "title": "The new pipeline",
+      "steps": [
+        { "label": "Read", "detail": "A small 1B student pulls out job title, education and skills, with a confidence for each field" },
+        { "label": "Ask for help", "detail": "Only when the student is unsure, a 3B teacher answers that field instead" },
+        { "label": "Score", "detail": "Rules make the judgement calls; LightGBM predicts HR's score with its top reasons" },
+        { "label": "Explain", "detail": "A ChromaDB memory shows the most similar past candidates and HR's scores for them" }
+      ],
+      "narration": "Now a small model reads each candidate and asks a bigger one only when it's unsure. Simple rules make the judgement calls, a fast model scores, and past candidates explain the score."
+    },
+    {
+      "type": "metrics",
+      "title": "Step 1: Fixing the test before the model",
+      "metrics": [
+        { "label": "Exact copies found", "value": "93 rows" },
+        { "label": "Test rows with a near-copy in training", "value": "13 → 0" },
+        { "label": "Train / val / test", "value": "921 / 176 / 169" },
+        { "label": "Similarity that links a group", "value": "≥ 0.92" }
+      ],
+      "bullets": [
+        "Headlines are compared as 3–5 character pieces, so typos and reordering still match",
+        "Each group of near-copies goes to one side of the split",
+        "Choices use 5-fold grouped cross-validation; the test set is used once, at the end"
+      ],
+      "narration": "The first fix wasn't a model, it was the split. Near-copies of the same headline were hiding in the test set. Grouping them took the leaking rows from 13 to zero."
+    },
+    {
+      "type": "metrics",
+      "title": "Step 2: Fast enough for real time",
+      "metrics": [
+        { "label": "Candidates that never need the teacher", "value": "75%" },
+        { "label": "Median time per candidate", "value": "~1.0 s" },
+        { "label": "Job title agreement with the teacher", "value": "97%" },
+        { "label": "Requests served at once", "value": "64" }
+      ],
+      "bullets": [
+        "Served with vLLM: continuous batching, cached instructions and JSON-only output",
+        "Llama-3.2-1B won by a rule written before the run: 75% vs 67% teacher-free for Qwen",
+        "SmolLM2 was dropped: without grouped-query attention it was no faster under load",
+        "Numbers are agreement with the teacher, not accuracy: a hand-labelled set is next"
+      ],
+      "narration": "Three in four candidates never need the big model, at about a second each. One honest caveat: these numbers measure agreement with the teacher, not true accuracy yet."
+    },
+    {
+      "type": "bars",
+      "title": "Step 3: Choosing the scorer by A/B test",
+      "unit": "Average miss in points, 5-fold cross-validation",
+      "lowerIsBetter": true,
+      "bars": [
+        { "label": "1.5B model on the raw headline", "value": 23.02 },
+        { "label": "1.5B model on the teacher's facts", "value": 21.96 },
+        { "label": "1.5B model on the student's facts", "value": 21.63 },
+        { "label": "LightGBM on the student's facts", "value": 19.41, "highlight": true }
+      ],
+      "metrics": [
+        { "label": "Miss cut by LightGBM vs headline", "value": "3.6 points" },
+        { "label": "Better order inside a role?", "value": "No: a tie" }
+      ],
+      "bullets": [
+        "Facts make the score more accurate, but don't order candidates better",
+        "A model that trains in seconds on a CPU beat a fine-tuned 1.5B language model"
+      ],
+      "narration": "The surprise: a simple LightGBM model beat a fine-tuned language model, and trains in seconds. Extracted facts sharpened the score, but didn't improve the order."
+    },
+    {
+      "type": "metrics",
+      "title": "Why the ranking stops near 0.48",
+      "metrics": [
+        { "label": "Average HR score: US vs everyone else", "value": "68 vs 24" },
+        { "label": "Gap between identical headlines, same location", "value": "22 points" },
+        { "label": "Identical pairs 10+ points apart", "value": "51%" },
+        { "label": "Average miss as training data grows", "value": "21.5 → 19.2" }
+      ],
+      "bullets": [
+        "Location acts like a filter, so the honest target is the order inside one role",
+        "When a big and a small model hit the same ceiling, the ceiling is in the data"
+      ],
+      "narration": "HR scored identical headlines 22 points apart on average. No model can beat that noise, which is why more and richer data matters more than a bigger model."
+    },
+    {
+      "type": "bullets",
+      "title": "Retrieval found its real job",
+      "bullets": [
+        "Scoring by neighbours ranked almost as well (0.34 vs 0.36) but missed by more (23 vs 19)",
+        "Starred and ideal-candidate profiles didn't improve LightGBM, so none were adopted",
+        "A same-market score cache reused 8.6% of scores and beat LightGBM on them (12.7 vs 14.7)",
+        "Its best use: showing the most similar past candidates for every score, in 6.4 ms"
+      ],
+      "narration": "Retrieval turned out to be a great memory, not a great scorer. Its job now is to explain every score with real past candidates a recruiter can check."
+    },
+    {
+      "type": "metrics",
+      "title": "Worse numbers, better system",
+      "metrics": [
+        { "label": "Version 1 average miss (190 candidates)", "value": "16.6" },
+        { "label": "Version 2 average miss (169 different)", "value": "17.4–17.8" },
+        { "label": "Version 1 ranking match (range 0.44–0.64)", "value": "0.55" },
+        { "label": "Version 2 ranking match", "value": "0.47–0.49" }
+      ],
+      "bullets": [
+        "Different, harder test: version 1's split could leak near-copies into the test",
+        "Version 1's own uncertainty range includes version 2's result",
+        "Version 2 adds real-time speed, confidence and a scorer that trains in seconds"
+      ],
+      "narration": "On paper version 1 looks better, but it was tested on an easier, leakier split. A head-to-head rematch on the same clean split is on the roadmap."
+    },
+    {
+      "type": "bullets",
+      "title": "Responsible use",
+      "bullets": [
+        "Location dominates HR's historical scores and can act as a proxy, so it's audited first",
+        "Scores, reasons and similar candidates support a person; nobody is rejected automatically",
+        "The client's candidate data, extracted facts and vector stores are not in the repository"
+      ],
+      "narration": "The same caution as before, now measured: location drives HR's scores, so this stays a helper for reviewers, never a decision maker."
+    },
+    {
+      "type": "links",
+      "title": "What's next, and try it yourself",
+      "bullets": [
+        "Hand-label 150 headlines to measure real accuracy, not agreement with the teacher",
+        "Ask the client: is US location a requirement, and which opening was each screened for?",
+        "Rematch version 1's 3B scorer on version 2's clean split",
+        "Every notebook is on GitHub, with a page on what changed from version 1"
+      ],
+      "narration": "Next: a hand-labelled gold set, two questions for the client, and a fair rematch with version 1. Everything is on GitHub, including the story of how it changed."
+    }
+  ]
+}

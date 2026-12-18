@@ -111,7 +111,7 @@
         "Turn the best model into something your team can use",
         "Hand over with documentation and a plan for keeping it accurate"
       ],
-      "proof": ["term-deposit-calling-model", "customer-happiness", "h1n1-seasonal-prediction"],
+      "proof": ["term-deposit-calling-model", "customer-happiness", "h1n1-seasonal-prediction", "candidate-ranking-v2"],
       "tech": ["Python", "scikit-learn", "XGBoost", "CatBoost", "Statistics"]
     },
     {

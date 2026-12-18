@@ -9,10 +9,12 @@ import CategoryChips from '@/components/projects/CategoryChips';
 import StoryText from '@/components/projects/StoryText';
 import {
   cardCategoriesLabel,
+  cardEarlierVersionLabel,
   cardTechLabel,
   categoryLessLabel,
   categoryMoreLabel,
   categorySkillsLabel,
+  homeWatchStoryPrefix,
   watchStoryLabel,
 } from '@/components/character/luffyLines';
 
@@ -34,6 +36,7 @@ export default function ProjectGallery({
   selected,
   onSelect,
   storyByRepoId = {},
+  moreStoriesByRepoId = {},
   onWatchStory,
 }: {
   repos: Repo[];
@@ -45,6 +48,8 @@ export default function ProjectGallery({
   onSelect: (slug: string | null) => void;
   /** Repos with a project story: their card uses the story's title and hook. */
   storyByRepoId?: Record<number, StorySummary>;
+  /** A repo's other stories (e.g. an earlier version): a small link under the button. */
+  moreStoriesByRepoId?: Record<number, StorySummary[]>;
   onWatchStory?: (slug: string) => void;
 }) {
   const catsOf = (repo: Repo) =>
@@ -61,6 +66,7 @@ export default function ProjectGallery({
       key={repo.id}
       repo={repo}
       story={storyByRepoId[repo.id]}
+      moreStories={moreStoriesByRepoId[repo.id]}
       labels={catsOf(repo)
         .categories.filter((slug) => slug !== hide)
         .map(nameOf)}
@@ -161,11 +167,13 @@ function CategoryIntro({ category }: { category: Category }) {
 function ProjectCard({
   repo,
   story,
+  moreStories = [],
   labels,
   onWatchStory,
 }: {
   repo: Repo;
   story?: StorySummary;
+  moreStories?: StorySummary[];
   /** Its other categories. */
   labels: string[];
   onWatchStory?: (slug: string) => void;
@@ -197,6 +205,24 @@ function ProjectCard({
         >
           {watchStoryLabel}
         </button>
+      )}
+      {story && onWatchStory && moreStories.length > 0 && (
+        <ul className="mt-2">
+          {moreStories.map((more) => (
+            <li key={more.slug} className="flex flex-wrap items-center gap-x-2 text-sm">
+              <span className="text-ink-muted">{cardEarlierVersionLabel}</span>
+              <button
+                type="button"
+                onClick={() => onWatchStory(more.slug)}
+                aria-label={`${homeWatchStoryPrefix}: ${more.title}`}
+                className="inline-flex min-h-11 items-center gap-1.5 text-left font-semibold text-red-deep underline-offset-4 hover:underline"
+              >
+                {more.title}
+                <span aria-hidden="true" className="text-xs">▶</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <div className="mt-4 flex items-end justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">

@@ -6,7 +6,7 @@
   "links": [],
   "tags": ["Machine Learning", "Random Forest", "KNN", "Ensembles", "Statistics", "scikit-learn"],
   "featured": true,
-  "order": 4,
+  "order": 5,
   "slides": [
     {
       "type": "title",

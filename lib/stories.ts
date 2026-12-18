@@ -202,6 +202,7 @@ function parseStory(file: string, raw: unknown): Story {
     tags: r.list(story, 'tags', '', r.text, { nonEmpty: false })!,
     featured: featured!,
     order: r.num(story, 'order', ''),
+    luffySummary: r.optStr(story, 'luffySummary', ''),
     slides: r.list(story, 'slides', '', slide)!,
   };
 }
@@ -275,22 +276,22 @@ export function parseRepoUrl(url: string): { owner: string; name: string } | nul
 }
 
 /**
- * Which repo each story belongs to, as { repoId: story }. Matched by owner/name in the
- * repo list first (no request); only a story whose repo isn't in the list (e.g. it was
- * renamed: GitHub resolves the old name to the new repo) asks GitHub for its id.
- * `offline`: list matches only, no requests (the fallback when GitHub is down).
- * Throws if a GitHub request fails.
+ * Every story of each repo, as { repoId: [story, …] }, lowest "order" first. A repo can
+ * have several stories (e.g. version 1 and version 2 in folders of one repo: the URL's
+ * /tree/… part is ignored). Matched by owner/name in the repo list first (no request);
+ * only a story whose repo isn't in the list (e.g. it was renamed: GitHub resolves the old
+ * name to the new repo) asks GitHub for its id. `offline`: list matches only, no
+ * requests (the fallback when GitHub is down). Throws if a GitHub request fails.
  */
-export async function storiesByRepoId(
+export async function allStoriesByRepoId(
   stories: Story[],
   repos: Pick<Repo, 'id' | 'name'>[],
   { offline = false }: { offline?: boolean } = {}
-): Promise<Record<number, StorySummary>> {
-  const result: Record<number, StorySummary> = {};
-  await Promise.all(
+): Promise<Record<number, StorySummary[]>> {
+  const matched = await Promise.all(
     stories.map(async (story) => {
       const parsed = parseRepoUrl(story.repo);
-      if (!parsed) return;
+      if (!parsed) return null;
       let repo =
         parsed.owner.toLowerCase() === GITHUB_USERNAME.toLowerCase()
           ? repos.find((r) => sameRepoName(r.name, parsed.name))
@@ -299,18 +300,45 @@ export async function storiesByRepoId(
         const id = await resolveRepoId(parsed.owner, parsed.name);
         repo = id !== null ? repos.find((r) => r.id === id) : undefined;
       }
-      if (repo && !result[repo.id]) result[repo.id] = summarize(story);
+      return repo ? { repoId: repo.id, story } : null;
     })
   );
+  const result: Record<number, StorySummary[]> = {};
+  const sorted = matched
+    .filter((m): m is { repoId: number; story: Story } => m !== null)
+    .sort((a, b) => a.story.order - b.story.order || a.story.slug.localeCompare(b.story.slug));
+  for (const { repoId, story } of sorted) (result[repoId] ??= []).push(summarize(story));
   return result;
 }
 
 /**
+ * Each repo's main story, as { repoId: story }: the one with the lowest "order" (e.g.
+ * version 2 before version 1). Used by the project cards, the home badge and Luffy.
+ */
+export async function storiesByRepoId(
+  stories: Story[],
+  repos: Pick<Repo, 'id' | 'name'>[],
+  options: { offline?: boolean } = {}
+): Promise<Record<number, StorySummary>> {
+  const all = await allStoriesByRepoId(stories, repos, options);
+  return Object.fromEntries(Object.entries(all).map(([id, list]) => [id, list[0]]));
+}
+
+/**
  * Stand-in project cards from the story files, for a build where GitHub can't be reached
- * (so /projects is never empty). Negative ids never clash with GitHub's.
+ * (so /projects is never empty): one card per repo, from its first story by order.
+ * Negative ids never clash with GitHub's.
  */
 export function reposFromStories(stories: Story[]): Repo[] {
-  return stories.map((story, i) => {
+  const seen = new Set<string>();
+  const firstPerRepo = stories.filter((story) => {
+    const parsed = parseRepoUrl(story.repo);
+    const key = parsed ? `${parsed.owner}/${parsed.name}`.toLowerCase() : `story:${story.slug}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return firstPerRepo.map((story, i) => {
     const parsed = parseRepoUrl(story.repo);
     return {
       id: -(i + 1),
